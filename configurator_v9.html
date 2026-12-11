@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Papa's Macropad Configurator</title>
+<style>
+  :root {
+    --bg-dark: #121417;
+    --bg-panel: #1b1f24;
+    --bg-key: #262b33;
+    --bg-key-hover: #323944;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+    --text-main: #f3f4f6;
+    --text-muted: #9ca3af;
+    --border: #374151;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    margin: 0; background: var(--bg-dark); color: var(--text-main);
+    height: 100vh; overflow: hidden;
+  }
+  .landing-screen {
+    position: fixed; inset: 0; background: radial-gradient(circle at top, #1e293b 0%, #0d0f12 75%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 30px; z-index: 2500; text-align: center; gap: 26px; overflow-y: auto;
+  }
+  .landing-title {
+    font-size: clamp(2.1rem, 5vw, 3.6rem); font-weight: 800; margin: 0; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #ffffff 15%, #60a5fa 60%, #34d399 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(59, 130, 246, 0.25));
+  }
+  .landing-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .hero-open-btn {
+    background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none;
+    padding: 14px 28px; border-radius: 14px; font-size: 1.05rem; font-weight: 700;
+    cursor: pointer; box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4); transition: 0.18s;
+  }
+  .hero-open-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .hero-sec-btn {
+    background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border);
+    padding: 14px 22px; border-radius: 14px; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: 0.18s;
+  }
+  .hero-sec-btn:hover { border-color: var(--accent); background: var(--bg-key); }
+  .quick-guide-box {
+    background: rgba(27, 31, 36, 0.88); border: 1px solid var(--border); border-radius: 18px;
+    padding: 20px 24px; max-width: 780px; width: 100%; text-align: left;
+  }
+  .quick-guide-box h3 { margin: 0 0 12px; font-size: 1rem; color: #93c5fd; }
+  .quick-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+  .quick-step {
+    background: #121417; border: 1px solid #2c333d; border-radius: 12px; padding: 12px;
+    font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;
+  }
+  .quick-step strong { display: block; color: var(--text-main); margin-bottom: 4px; font-size: 0.86rem; }
+  .app-shell { display: none; width: 100%; height: 100vh; overflow: hidden; }
+  .sidebar {
+    width: 320px; min-width: 320px; background: var(--bg-panel); border-right: 1px solid var(--border);
+    padding: 20px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto;
+  }
+  .sidebar h2 { margin: 0; font-size: 1.1rem; color: var(--text-main); }
+  .sidebar p { margin: 4px 0 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.35; }
+  .icon-pool { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .draggable-item {
+    background: var(--bg-key); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 8px; text-align: center; cursor: grab; transition: 0.15s;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; user-select: none;
+  }
+  .draggable-item:hover { background: var(--bg-key-hover); border-color: var(--accent); }
+  .item-icon { font-size: 1.5rem; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .item-icon img { max-width: 100%; max-height: 100%; border-radius: 4px; object-fit: contain; }
+  .item-label { font-size: 0.78rem; font-weight: 500; }
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 18px 12px;
+    text-align: center; color: var(--text-muted); font-size: 0.82rem;
+    transition: 0.2s; cursor: pointer; margin-top: auto;
+  }
+  .upload-zone.dragover { border-color: var(--accent); background: rgba(59, 130, 246, 0.1); color: var(--text-main); }
+  .main { flex: 1; display: flex; flex-direction: column; padding: 22px 26px; gap: 18px; position: relative; overflow-y: auto; }
+  .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .header h1 { margin: 0; font-size: 1.38rem; }
+  .autosave-pill {
+    display: flex; align-items: center; gap: 6px; background: var(--bg-panel); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 20px; font-size: 0.76rem; color: var(--text-muted);
+  }
+  .autosave-pill.disabled { opacity: 0.5; cursor: not-allowed; }
+  .autosave-pill input { accent-color: #10b981; cursor: pointer; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .mode-tabs { display: flex; align-items: center; gap: 6px; background: var(--bg-panel); padding: 5px; border-radius: 12px; border: 1px solid var(--border); flex-wrap: wrap; }
+  .mode-tab {
+    background: transparent; border: none; color: var(--text-muted); padding: 6px 11px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.83rem;
+    display: flex; align-items: center; gap: 6px; transition: 0.15s;
+  }
+  .mode-tab.active { background: var(--bg-key); color: var(--text-main); box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+  .mode-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .mode-del { margin-left: 3px; color: #6b7280; font-size: 0.9rem; padding: 0 4px; border-radius: 4px; }
+  .mode-del:hover { color: var(--danger); background: rgba(239, 68, 68, 0.15); }
+  .add-mode-btn {
+    background: var(--bg-key); border: 1px dashed var(--border); color: var(--text-main);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 1.05rem; font-weight: bold;
+  }
+  .add-mode-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .profile-btn {
+    background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 10px; font-weight: 600; font-size: 0.84rem; cursor: pointer; transition: 0.15s;
+  }
+  .profile-btn:hover { border-color: var(--accent); background: var(--bg-key); }
+  .download-btn {
+    background: linear-gradient(135deg, #10b981, #059669); color: white; border: none;
+    padding: 9px 15px; border-radius: 10px; font-weight: 600; font-size: 0.84rem;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35); transition: 0.15s;
+  }
+  .download-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .pad-wrapper {
+    flex: 1; display: flex; justify-content: center; align-items: center; padding: 30px;
+    background: #0d0f12; border-radius: 20px; border: 1px solid var(--border); position: relative;
+  }
+  .macropad-case {
+    background: #181b20; border: 2px solid #2e343d; border-radius: 20px;
+    padding: 28px; display: flex; align-items: stretch; gap: 24px; box-shadow: 0 24px 50px rgba(0,0,0,0.65);
+  }
+  .left-hardware-col { display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 100px; }
+  .status-led-btn {
+    width: 100px; height: 100px; border-radius: 14px; background: #14171c; border: 2px solid #363d47;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; transition: 0.15s; position: relative;
+  }
+  .status-led-btn:hover { border-color: #9ca3af; transform: translateY(-1px); }
+  .led-bulb { width: 26px; height: 26px; border-radius: 50%; transition: 0.2s; border: 2px solid rgba(255,255,255,0.35); }
+  .led-caption { font-size: 0.72rem; color: var(--text-muted); text-align: center; line-height: 1.25; }
+  .encoder-slot {
+    width: 94px; height: 94px; border-radius: 50%; border: 2px solid #4b5563;
+    background: radial-gradient(circle at 35% 35%, #2e343d, #16191e);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--text-main); font-size: 0.76rem; text-align: center; user-select: none;
+    cursor: pointer; transition: 0.15s; box-shadow: 0 6px 14px rgba(0,0,0,0.5); position: relative;
+  }
+  .encoder-slot:hover { border-color: var(--accent); transform: scale(1.04); }
+  .encoder-slot small { color: #93c5fd; font-size: 0.66rem; margin-top: 2px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .key-grid { display: grid; grid-template-columns: repeat(4, 100px); grid-template-rows: repeat(2, 100px); gap: 15px; }
+  .key-slot {
+    background: var(--bg-key); border: 2px solid #363d47; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; transition: 0.15s; cursor: pointer; padding: 8px; text-align: center;
+  }
+  .key-slot:hover { border-color: #6b7280; background: var(--bg-key-hover); }
+  .key-slot.drag-target { border-color: var(--accent); transform: scale(1.03); }
+  .key-slot.mode-key { border-color: #4b5563; background: #21262e; }
+  .menu-tag { position: absolute; top: 6px; right: 7px; font-size: 0.62rem; color: #93c5fd; background: rgba(0,0,0,0.45); padding: 1px 5px; border-radius: 4px; }
+  .key-num { position: absolute; top: 6px; left: 8px; font-size: 0.7rem; color: #6b7280; }
+  .key-shortcut-badge { position: absolute; bottom: 6px; font-size: 0.66rem; color: #93c5fd; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .diff-dot {
+    position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; border-radius: 50%;
+    background: #3b82f6; border: 2px solid #1b1f24; box-shadow: 0 0 8px #3b82f6;
+    cursor: pointer; z-index: 10; transition: 0.15s;
+  }
+  .diff-dot:hover { transform: scale(1.3); background: #60a5fa; }
+  .trash-zone {
+    position: absolute; bottom: 20px; right: 20px; width: 68px; height: 68px;
+    border-radius: 16px; background: var(--bg-panel); border: 2px dashed #4b5563;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 1.5rem; transition: 0.2s; user-select: none;
+  }
+  .trash-zone span { font-size: 0.65rem; margin-top: 2px; }
+  .trash-zone.dragover { border-color: var(--danger); background: rgba(239, 68, 68, 0.18); color: #fca5a5; transform: scale(1.08); }
+
+  .context-menu {
+    position: fixed; background: #1f242b; border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; width: 270px; z-index: 2600;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.7); display: none;
+  }
+  .ctx-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .ctx-title { font-weight: 600; font-size: 0.95rem; margin: 0; }
+  .ctx-actions { display: flex; gap: 5px; }
+  .ctx-desc { font-size: 0.8rem; color: var(--text-muted); margin: 6px 0 8px; line-height: 1.3; }
+  .ctx-meta { font-size: 0.75rem; color: #60a5fa; background: #13171c; padding: 5px 8px; border-radius: 6px; word-break: break-all; }
+  .edit-btn { background: var(--bg-key); border: 1px solid var(--border); color: var(--text-main); border-radius: 6px; padding: 4px 7px; cursor: pointer; font-size: 0.82rem; }
+  .edit-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 3000; }
+  .modal { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; width: 460px; max-width: 94vw; display: flex; flex-direction: column; gap: 14px; }
+  .modal h3 { margin: 0; font-size: 1.15rem; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.82rem; color: var(--text-muted); }
+  .form-group input, .winr-box input, .profile-save-row input { background: #121417; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; color: var(--text-main); font-size: 0.9rem; }
+  .quick-keys { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .chip-btn { background: var(--bg-key); border: 1px solid var(--border); color: var(--text-main); padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; }
+  .chip-btn:hover, .chip-btn.active-preset { border-color: var(--accent); background: #2d3748; }
+  .winr-box { background: rgba(59, 130, 246, 0.1); border: 1px solid var(--accent); border-radius: 10px; padding: 12px; display: none; flex-direction: column; gap: 8px; }
+  .winr-box label { color: #93c5fd; font-weight: 600; font-size: 0.82rem; }
+  .winr-hint { font-size: 0.75rem; color: var(--text-muted); }
+  .led-row { display: flex; align-items: center; gap: 10px; background: #121417; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); }
+  .led-row input[type="color"] { width: 38px; height: 34px; border: none; background: transparent; cursor: pointer; }
+  .led-row input[type="text"] { flex: 1; background: var(--bg-key); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; color: var(--text-main); }
+  .diff-list-item, .profile-item { background: #121417; border: 1px solid var(--border); padding: 8px 11px; border-radius: 8px; font-size: 0.83rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .profile-save-row { display: flex; gap: 8px; }
+  .profile-save-row input { flex: 1; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .btn { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 0.84rem; }
+  .btn-cancel { background: var(--bg-key); color: var(--text-main); }
+  .btn-save { background: var(--accent); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+
+  .manual-layout { display: flex; gap: 16px; min-height: 310px; max-height: 60vh; }
+  .manual-nav { width: 210px; min-width: 210px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--border); padding-right: 12px; overflow-y: auto; }
+  .manual-nav-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; transition: 0.15s; }
+  .manual-nav-btn:hover { background: var(--bg-key); color: var(--text-main); }
+  .manual-nav-btn.active { background: var(--bg-key); border-color: var(--accent); color: var(--text-main); font-weight: 600; }
+  .manual-content { flex: 1; overflow-y: auto; padding-right: 6px; line-height: 1.55; font-size: 0.88rem; color: #d1d5db; }
+  .manual-content h4 { margin: 0 0 8px; color: var(--text-main); font-size: 1.05rem; }
+  .manual-content mark { background: rgba(59, 130, 246, 0.35); color: #fff; padding: 1px 4px; border-radius: 4px; }
+
+  .vkb-preview { background: #121417; border: 1px solid var(--accent); border-radius: 8px; padding: 10px; text-align: center; font-weight: 700; color: #93c5fd; letter-spacing: 0.5px; }
+  .vkb-grid { display: flex; flex-direction: column; gap: 6px; }
+  .vkb-row { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+  .vkb-key { background: var(--bg-key); border: 1px solid var(--border); color: var(--text-main); padding: 7px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; min-width: 36px; }
+  .vkb-key:hover { border-color: var(--accent); }
+  .vkb-key.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .vkb-key.wide { min-width: 110px; }
+
+  .status-toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: #f3f4f6; border: 1px solid #10b981;
+    padding: 10px 18px; border-radius: 10px; font-size: 0.85rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6); z-index: 3500; display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="landing-screen" id="landingScreen">
+    <h1 class="landing-title">Papa's Macropad Configurator</h1>
+    <div class="landing-actions">
+      <button type="button" class="hero-open-btn" id="enterConfiguratorBtn" onclick="enterConfigurator()">🚀 Konfigurator öffnen</button>
+      <button type="button" class="hero-sec-btn" onclick="openManualModal()">📖 Benutzerhandbuch</button>
+    </div>
+
+    <div class="quick-guide-box">
+      <h3>⚡ Quick-Guide – So startest du in 4 Schritten:</h3>
+      <div class="quick-steps">
+        <div class="quick-step">
+          <strong>1. Icons auf Tasten ziehen</strong>
+          Ziehe links eine Aktion per Drag & Drop auf eine der 8 Tasten.
+        </div>
+        <div class="quick-step">
+          <strong>2. Rechtsklick & Bleistift</strong>
+          Klicke rechts auf eine Taste (oder ein Icon links) und wähle ✏️ zum Anpassen.
+        </div>
+        <div class="quick-step">
+          <strong>3. Modi, LED & Regler</strong>
+          Klicke auf die Status-LED für RGB-Farben oder auf den Drehregler unten links.
+        </div>
+        <div class="quick-step">
+          <strong>4. Auf Macropad laden</strong>
+          Klicke oben rechts auf „Jetzt auf Macropad herunterladen“ – fertig!
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="app-shell" id="editorScreen">
+    <div class="sidebar">
+      <div>
+        <h2>Aktionen & Icons</h2>
+        <p>Icons per Drag & Drop auf die <strong>Tasten</strong> legen. Rechtsklick zum Bearbeiten, <strong>Status-LED</strong> für RGB-Farben.</p>
+      </div>
+      <div class="icon-pool" id="iconPool"></div>
+      <div class="upload-zone" id="uploadZone">
+        <strong>+ Neue Icons hierher ziehen</strong><br>
+        (Bilddatei oder geänderte Taste ablegen)
+        <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="header">
+        <div class="title-wrap">
+          <h1>Papa's Macropad Configurator</h1>
+          <label class="autosave-pill disabled" id="autoSavePill" title="Wird aktiv, sobald du einmal ein Profil gespeichert hast">
+            <input type="checkbox" id="autoSaveToggle" disabled>
+            <span id="autoSaveLabel">Auto-Save (erst Profil speichern)</span>
+          </label>
+        </div>
+        <div class="header-right">
+          <div class="mode-tabs" id="modeTabs"></div>
+          <button type="button" class="profile-btn" onclick="openManualModal()" title="Benutzerhandbuch öffnen">📖</button>
+          <button type="button" class="profile-btn" id="openProfilesBtn">💾 Profile & JSON</button>
+          <button type="button" class="download-btn" id="syncPadBtn">⬇️ Jetzt auf Macropad herunterladen</button>
+        </div>
+      </div>
+
+      <div class="pad-wrapper">
+        <div class="macropad-case">
+          <div class="left-hardware-col">
+            <button type="button" class="status-led-btn" id="ledBtn" title="RGB-Farben & Modi verwalten">
+              <div class="led-bulb" id="ledBulb"></div>
+              <div class="led-caption" id="ledCaption">Status LED<br>Modus 1</div>
+            </button>
+            <button type="button" class="encoder-slot" id="encoderBtn" title="Drehregler einstellen">
+              <span>🎛️ Regler</span>
+              <small id="encoderSummary">Vol - / +</small>
+            </button>
+          </div>
+          <div class="key-grid" id="keyGrid"></div>
+        </div>
+
+        <div class="trash-zone" id="trashZone" title="Taste oder Icon hierher ziehen zum Löschen">
+          🗑️<span>Löschen</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="manualModal">
+    <div class="modal" style="width: 740px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h3 style="margin:0;">📖 Benutzerhandbuch</h3>
+        <input type="text" id="manualSearchInput" placeholder="🔍 Begriff suchen (z. B. Regler, Win+R, Modus)..."
+               style="background:#121417; border:1px solid var(--border); border-radius:8px; padding:7px 12px; color:var(--text-main); width:290px;">
+      </div>
+      <div class="manual-layout">
+        <div class="manual-nav" id="manualNav"></div>
+        <div class="manual-content" id="manualContent"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-save" onclick="closeModal('manualModal')">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="context-menu" id="contextMenu">
+    <div class="ctx-header">
+      <h4 class="ctx-title" id="ctxTitle">Titel</h4>
+      <div class="ctx-actions">
+        <button type="button" class="edit-btn" id="syncAllModesBtn" title="Diese Taste auf alle Modi übertragen">🔁</button>
+        <button type="button" class="edit-btn" id="openEditorBtn" title="Bearbeiten">✏️</button>
+      </div>
+    </div>
+    <p class="ctx-desc" id="ctxDesc">Beschreibung</p>
+    <div class="ctx-meta" id="ctxMeta">Shortcut: -</div>
+  </div>
+
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal">
+      <h3>Bearbeiten (<span id="modalKeyNum"></span>)</h3>
+      <div class="form-group"><label>Name</label><input type="text" id="editLabel"></div>
+      <div class="form-group"><label>Beschreibung (erscheint bei Rechtsklick)</label><input type="text" id="editDesc"></div>
+      <div class="form-group">
+        <label>Tastenkombination eingeben (z. B. W+R, CTRL+C, F5)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="editShortcut" style="flex:1;" placeholder="z. B. W+R">
+          <button type="button" class="chip-btn" onclick="openVirtualKeyboard()">⌨️ Virtuelle Tastatur</button>
+        </div>
+        <div class="quick-keys">
+          <button type="button" class="chip-btn" onclick="addKeyChip('W+R')">Win + R</button>
+          <button type="button" class="chip-btn" onclick="addKeyChip('CTRL+C')">Strg + C</button>
+          <button type="button" class="chip-btn" onclick="addKeyChip('CTRL+V')">Strg + V</button>
+          <button type="button" class="chip-btn" onclick="addKeyChip('ALT+TAB')">Alt + Tab</button>
+          <button type="button" class="chip-btn" onclick="addKeyChip('F5')">F5</button>
+        </div>
+      </div>
+      <div class="winr-box" id="winrBox">
+        <label>📂 Pfad oder Befehl für Win + R eingeben:</label>
+        <input type="text" id="editPath" placeholder="z. B. calc.exe oder C:\Programme\App.exe">
+        <div class="winr-hint">Hinweis: Sonderzeichen (\, :) werden für QWERTZ geschützt übertragen.</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-cancel" onclick="closeModal('editorModal')">Abbrechen</button>
+        <button type="button" class="btn btn-save" onclick="saveKeyEdit()">Speichern</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="virtualKbModal">
+    <div class="modal" style="width: 660px;">
+      <h3>⌨️ Virtuelle Tastatur</h3>
+      <p style="margin:0; font-size:0.82rem; color:var(--text-muted);">Klicke auf die gewünschten Tasten (Modifier wie <strong>WIN</strong>, <strong>CTRL</strong>, <strong>ALT</strong>, <strong>SHIFT</strong> bleiben aktiv, bis du eine Haupttaste wählst):</p>
+      <div class="vkb-preview" id="vkbPreview">Noch nichts gewählt</div>
+      <div class="vkb-grid" id="vkbContainer"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-cancel" onclick="clearVirtualKb()">Leeren</button>
+        <button type="button" class="btn btn-cancel" onclick="closeModal('virtualKbModal')">Abbrechen</button>
+        <button type="button" class="btn btn-save" onclick="applyVirtualKb()">Übernehmen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="encoderModal">
+    <div class="modal" style="width: 490px;">
+      <h3>🎛️ Drehregler einstellen (<span id="encModalMode"></span>)</h3>
+      <div class="form-group">
+        <label>Schnellwahl-Presets (anklicken zum Laden):</label>
+        <div class="quick-keys" id="encoderPresetsList"></div>
+      </div>
+      <div class="form-group"><label>↺ Links drehen (CCW)</label><input type="text" id="encCcw" placeholder="z. B. VOL_DOWN"></div>
+      <div class="form-group"><label>↻ Rechts drehen (CW)</label><input type="text" id="encCw" placeholder="z. B. VOL_UP"></div>
+      <div class="form-group"><label>⏺ Regler drücken (Klick)</label><input type="text" id="encClick" placeholder="z. B. MEDIA_MUTE"></div>
+      <div class="form-group"><label>Kurzanzeige auf dem Regler</label><input type="text" id="encLabel" placeholder="z. B. Vol - / +"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:10px;">
+        <button type="button" class="chip-btn" onclick="saveCurrentAsEncoderPreset()">💾 Als Preset speichern / überschreiben</button>
+        <button type="button" class="chip-btn" style="color:#fca5a5;" onclick="deleteSelectedEncoderPreset()">🗑️ Gewähltes Preset löschen</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-cancel" onclick="closeModal('encoderModal')">Abbrechen</button>
+        <button type="button" class="btn btn-save" onclick="saveEncoderEdit()">Für Modus übernehmen</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="ledModal">
+    <div class="modal">
+      <h3>💡 RGB Status-LED & Modi (Max. 10)</h3>
+      <div id="ledSettingsList" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+      <button type="button" class="chip-btn" id="modalAddModeBtn" style="align-self:flex-start;" onclick="addNewModeFromModal()">+ Weiteren Modus hinzufügen</button>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-cancel" onclick="closeModal('ledModal')">Abbrechen</button>
+        <button type="button" class="btn btn-save" onclick="saveLedSettings()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="profilesModal">
+    <div class="modal" style="width: 540px;">
+      <h3>💾 Profile, Verlauf & Sicherung</h3>
+      <div class="form-group">
+        <label>Aktuelles Setup unter Namen speichern (aktiviert Auto-Save):</label>
+        <div class="profile-save-row">
+          <input type="text" id="newProfileName" placeholder="z. B. Papa Büro, Video-Schnitt...">
+          <button type="button" class="btn btn-save" onclick="saveCurrentProfile()">Speichern</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Gespeicherte Profile:</label>
+        <div id="savedProfilesList" style="display:flex; flex-direction:column; gap:6px; max-height:125px; overflow-y:auto;"></div>
+      </div>
+      <div class="form-group" style="border-top:1px solid var(--border); padding-top:10px;">
+        <label>🕒 Gesamtverlauf aller je erstellten Stände (scrollen zum Durchblättern):</label>
+        <div id="historyScrollList" style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto; padding-right:4px;"></div>
+      </div>
+      <div class="form-group" style="border-top:1px solid var(--border); padding-top:10px;">
+        <label>Datei-Backup (.json):</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="chip-btn" onclick="triggerJsonExportWithAsk()">⬇️ Als .json herunterladen</button>
+          <button type="button" class="chip-btn" onclick="document.getElementById('jsonImportInput').click()">⬆️ .json Datei hochladen</button>
+          <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none">
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content: space-between; border-top:1px solid var(--border); padding-top:10px;">
+        <button type="button" class="btn btn-danger" onclick="triggerFactoryReset()">⚠️ Werkseinstellungen</button>
+        <button type="button" class="btn btn-cancel" onclick="closeModal('profilesModal')">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="diffModal">
+    <div class="modal">
+      <h3>🔵 Modus-Abweichung erkannt</h3>
+      <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Diese Taste (bzw. der Regler) ist für verschiedene Modi unterschiedlich konfiguriert:</p>
+      <div id="diffComparisonList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-save" onclick="closeModal('diffModal')">Verstanden</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal" style="width: 440px;">
+      <h3 id="confirmTitle">Bestätigung</h3>
+      <p id="confirmText" style="margin:0; font-size:0.88rem; color:var(--text-muted); line-height:1.45;"></p>
+      <div class="modal-actions" id="confirmButtons"></div>
+    </div>
+  </div>
+
+  <div class="status-toast" id="statusToast"></div>
+<script>
+  const STORAGE_PROFILES_KEY = 'papa_macropad_profiles_v8';
+  const STORAGE_HISTORY_KEY = 'papa_macropad_history_v8';
+  const STORAGE_ENC_PRESETS_KEY = 'papa_macropad_enc_presets_v8';
+  const GIST_FILENAME = 'papa-macropad-cloud-v8.json';
+  const MAX_MODES = 10;
+
+  let hardwareGithubToken = '';
+  let cachedGistId = null;
+
+  (function captureInvisibleHardwareToken() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/token=([^&]+)/);
+    if (match && match[1]) {
+      hardwareGithubToken = decodeURIComponent(match[1]);
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  })();
+
+  const manualChapters = [
+    { id: 'start', title: '1. Erste Schritte & Oberfläche', body: 'Auf der Startseite gelangst du über „Konfigurator öffnen“ in den Editor. Oben rechts im Editor findest du jederzeit das kleine Buch-Symbol (📖), um dieses Handbuch wieder zu öffnen. Links liegen alle verfügbaren Aktionen & Icons, in der Mitte siehst du dein Macropad mit Status-LED, Drehregler und den 8 Tasten.' },
+    { id: 'keys', title: '2. Tasten belegen & Win + R Pfade', body: 'Ziehe ein Icon aus der linken Leiste per Drag & Drop auf eine der 8 Tasten. Mit einem Rechtsklick auf eine Taste (oder auf ein Icon links) öffnest du die Beschreibung und über den Bleistift (✏️) den Editor. Gibst du als Kombination „W+R“ (oder „WIN+R“) ein, erscheint automatisch ein Zusatzfeld für den Programmpfad (z. B. calc.exe). Sonderzeichen wie Doppelpunkt oder Backslash werden für QWERTZ-Tastaturen geschützt übertragen.' },
+    { id: 'vkb', title: '3. Virtuelle Tastatur nutzen', body: 'Im Tasten-Editor gibt es den Button „⌨️ Virtuelle Tastatur“. Damit kannst du Tastenkombinationen bequem per Mausklick zusammenstellen (inklusive WIN, CTRL, ALT, SHIFT und F1–F12), ohne dass Windows dabei selbst Shortcuts auslöst.' },
+    { id: 'encoder', title: '4. Drehregler & eigene Presets', body: 'Klicke unten links am Macropad auf den runden Drehregler, um Links-Dreh (CCW), Rechts-Dreh (CW) und Klick für den aktuellen Modus festzulegen. Du kannst eigene Vorlagen speichern, bearbeiten oder löschen.' },
+    { id: 'modes', title: '5. Modi, Status-LED & Blauer Punkt', body: 'Dein Macropad unterstützt bis zu 10 Modi (umschaltbar über die Mode-Taste oder die Tabs oben). Klicke links oben auf die Status-LED, um Namen und eindeutige RGB-Farben pro Modus zu vergeben. Wenn eine Taste in verschiedenen Modi unterschiedlich belegt ist, erscheint ein kleiner blauer Punkt – ein Klick darauf zeigt dir den Vergleich aller Modi. Mit dem Symbol 🔁 im Rechtsklick-Menü überträgst du eine Taste auf alle Modi.' },
+    { id: 'save', title: '6. Speichern, Verlauf & Übertragung', body: 'Über „💾 Profile & JSON“ kannst du Konfigurationen unter einem Namen speichern. Sobald ein Profil einmal gespeichert wurde, lässt sich oben Auto-Save (wie in Word) aktivieren. Alle je erstellten Stände werden im scrollbaren Verlauf gesichert und sind über den Hardware-Schlüssel automatisch mit GitHub verknüpft. Vor jedem Überschreiben oder Download wirst du gefragt, ob du vorher noch sichern möchtest.' },
+    { id: 'trash', title: '7. Mülleimer & Schutzfunktionen', body: 'Ziehe eine Taste oder ein Icon aus der linken Leiste unten rechts in den Mülleimer, um es zu entfernen. Vor jedem Löschen erscheint eine Sicherheitsabfrage. Veränderte Tasten kannst du unten links in das Feld „+ Neue Icons hierher ziehen“ ablegen, um sie als neue Vorlage zu sichern.' }
+  ];
+  const defaultPresets = [
+    { id: 'winr', icon: '🚀', isImg: false, label: 'App starten', desc: 'Öffnet Ausführen (Win+R) und startet ein Programm.', shortcut: 'W+R', path: 'notepad.exe' },
+    { id: 'copy', icon: '📋', isImg: false, label: 'Kopieren', desc: 'Kopiert die aktuelle Auswahl (Strg+C).', shortcut: 'CTRL+C', path: '' },
+    { id: 'paste', icon: '📥', isImg: false, label: 'Einfügen', desc: 'Fügt aus der Zwischenablage ein (Strg+V).', shortcut: 'CTRL+V', path: '' },
+    { id: 'mute', icon: '🔇', isImg: false, label: 'Ton Stumm', desc: 'Schaltet die Systemlautstärke stumm.', shortcut: 'MEDIA_MUTE', path: '' },
+    { id: 'f5', icon: '🔄', isImg: false, label: 'Reload (F5)', desc: 'Lädt die aktuelle Seite neu (F5).', shortcut: 'F5', path: '' },
+    { id: 'calc', icon: '🧮', isImg: false, label: 'Rechner', desc: 'Startet den Windows-Taschenrechner.', shortcut: 'W+R', path: 'calc.exe' }
+  ];
+  let presetIcons = JSON.parse(JSON.stringify(defaultPresets));
+
+  const defaultEncoderPresets = [
+    { name: '🔊 Lautstärke', ccw: 'VOL_DOWN', cw: 'VOL_UP', click: 'MEDIA_MUTE', label: 'Vol - / +' },
+    { name: '🔍 Zoom', ccw: 'CTRL+-', cw: 'CTRL++', click: 'CTRL+0', label: 'Zoom' },
+    { name: '🎬 Timeline', ccw: 'LEFT', cw: 'RIGHT', click: 'SPACE', label: 'Timeline' },
+    { name: '🚫 Deaktiviert', ccw: '', cw: '', click: '', label: 'Deaktiviert' }
+  ];
+  let encoderPresets = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_ENC_PRESETS_KEY));
+      return Array.isArray(saved) && saved.length ? saved : JSON.parse(JSON.stringify(defaultEncoderPresets));
+    } catch { return JSON.parse(JSON.stringify(defaultEncoderPresets)); }
+  })();
+  let selectedEncoderPresetIndex = -1;
+
+  function enterConfigurator() {
+    document.getElementById('landingScreen').style.display = 'none';
+    document.getElementById('editorScreen').style.display = 'flex';
+  }
+
+  let activeManualChapterId = manualChapters[0].id;
+  function openManualModal(searchTerm = '') {
+    document.getElementById('manualSearchInput').value = searchTerm;
+    renderManual(searchTerm);
+    document.getElementById('manualModal').style.display = 'flex';
+  }
+
+  function renderManual(query = '') {
+    const nav = document.getElementById('manualNav');
+    const content = document.getElementById('manualContent');
+    const q = query.trim().toLowerCase();
+    nav.innerHTML = '';
+
+    const filtered = q
+      ? manualChapters.filter(c => c.title.toLowerCase().includes(q) || c.body.toLowerCase().includes(q))
+      : manualChapters;
+
+    if (filtered.length === 0) {
+      content.innerHTML = `<p style="color:var(--text-muted);">Keine Treffer für „${query}“ gefunden.</p>`;
+      return;
+    }
+
+    if (!filtered.some(c => c.id === activeManualChapterId)) {
+      activeManualChapterId = filtered[0].id;
+    }
+
+    filtered.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'manual-nav-btn' + (!q && ch.id === activeManualChapterId ? ' active' : '');
+      btn.textContent = ch.title;
+      btn.onclick = () => {
+        activeManualChapterId = ch.id;
+        document.getElementById('manualSearchInput').value = '';
+        renderManual('');
+      };
+      nav.appendChild(btn);
+    });
+
+    const chaptersToShow = q ? filtered : [filtered.find(c => c.id === activeManualChapterId)];
+    content.innerHTML = chaptersToShow.map(ch => {
+      let bodyHtml = ch.body;
+      if (q) {
+        const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        bodyHtml = bodyHtml.replace(new RegExp(`(${esc})`, 'gi'), '<mark>$1</mark>');
+      }
+      return `<div style="margin-bottom:18px;"><h4>${ch.title}</h4><p>${bodyHtml}</p></div>`;
+    }).join('');
+  }
+
+  document.getElementById('manualSearchInput').addEventListener('input', (e) => renderManual(e.target.value));
+  function createDefaultKeys() {
+    const keys = Array.from({ length: 8 }, (_, i) => ({
+      slot: i + 1, isModeKey: i === 7, icon: i === 7 ? '🎛️' : '', isImg: false,
+      label: i === 7 ? 'Mode / 5s' : 'Leer',
+      desc: i === 7 ? 'Kurz drücken: Modus wechseln. 5 Sek. halten: Config-UI öffnen.' : 'Noch keine Aktion zugewiesen.',
+      shortcut: i === 7 ? 'MODE_NEXT_5S_UI' : '', path: ''
+    }));
+    keys[0] = { ...keys[0], icon: '🔄', label: 'Reload (F5)', desc: 'Lädt die aktuelle Seite neu.', shortcut: 'F5' };
+    keys[1] = { ...keys[1], icon: '📋', label: 'Kopieren', desc: 'Kopiert die Auswahl.', shortcut: 'CTRL+C' };
+    return keys;
+  }
+  function createDefaultEncoder() { return { label: 'Vol - / +', ccw: 'VOL_DOWN', cw: 'VOL_UP', click: 'MEDIA_MUTE' }; }
+
+  const paletteColors = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#ef4444', '#84cc16', '#f97316', '#14b8a6'];
+  let currentMode = 0;
+  let activeProfileName = null;
+  let autoSaveEnabled = false;
+
+  function createFreshConfig() {
+    return {
+      modes: [
+        { id: 1, name: 'Modus 1', isCustomName: false, color: paletteColors[0], encoder: createDefaultEncoder(), keys: createDefaultKeys() },
+        { id: 2, name: 'Modus 2', isCustomName: false, color: paletteColors[1], encoder: createDefaultEncoder(), keys: createDefaultKeys() }
+      ]
+    };
+  }
+  let deviceConfig = createFreshConfig();
+  let editTarget = { type: 'slot', index: null };
+
+  function getUniqueModeColor() {
+    const used = new Set(deviceConfig.modes.map(m => m.color.toLowerCase()));
+    for (const c of paletteColors) { if (!used.has(c.toLowerCase())) return c; }
+    return '#ffffff';
+  }
+
+  async function syncCloudWithGithub(pushPayload = null) {
+    if (!hardwareGithubToken) return null;
+    const headers = {
+      'Authorization': `Bearer ${hardwareGithubToken}`,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    };
+    try {
+      if (!cachedGistId) {
+        const res = await fetch('https://github.com', { headers });
+        if (!res.ok) return null;
+        const gists = await res.json();
+        const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
+        if (found) cachedGistId = found.id;
+      }
+      if (pushPayload !== null) {
+        const body = JSON.stringify({
+          description: "Papa's Macropad Configurator Cloud",
+          public: false,
+          files: { [GIST_FILENAME]: { content: JSON.stringify(pushPayload) } }
+        });
+        if (cachedGistId) {
+          await fetch(`https://github.com{cachedGistId}`, { method: 'PATCH', headers, body });
+        } else {
+          const createRes = await fetch('https://github.com', { method: 'POST', headers, body });
+          if (createRes.ok) { const created = await createRes.json(); cachedGistId = created.id; }
+        }
+        return pushPayload;
+      } else if (cachedGistId) {
+        const detailRes = await fetch(`https://github.com{cachedGistId}`, { headers });
+        if (!detailRes.ok) return null;
+        const detail = await detailRes.json();
+        const content = detail.files?.[GIST_FILENAME]?.content;
+        if (content) {
+          const remote = JSON.parse(content);
+          if (remote.profiles) localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(remote.profiles));
+          if (Array.isArray(remote.history)) localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(remote.history));
+          return remote;
+        }
+      }
+    } catch {}
+    return null;
+  }
+  function loadAllProfilesLocal() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_PROFILES_KEY) || '{}'); } catch { return {}; }
+  }
+  function loadAllHistoryLocal() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY) || '[]');
+      return Array.isArray(arr) ? arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
+    } catch { return []; }
+  }
+
+  function recordHistoryEntry(title) {
+    const history = loadAllHistoryLocal();
+    history.unshift({
+      id: 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      createdAt: Date.now(),
+      title: title || activeProfileName || 'Gespeicherter Stand',
+      deviceConfig: JSON.parse(JSON.stringify(deviceConfig)),
+      presetIcons: JSON.parse(JSON.stringify(presetIcons))
+    });
+    localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(history));
+    return history;
+  }
+
+  function markConfigChanged() {
+    if (activeProfileName && autoSaveEnabled) {
+      const profiles = loadAllProfilesLocal();
+      profiles[activeProfileName] = {
+        deviceConfig: JSON.parse(JSON.stringify(deviceConfig)),
+        presetIcons: JSON.parse(JSON.stringify(presetIcons))
+      };
+      localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(profiles));
+      const history = recordHistoryEntry(activeProfileName);
+      syncCloudWithGithub({ profiles, history });
+      updateAutoSaveUI();
+    }
+  }
+
+  function updateAutoSaveUI() {
+    const pill = document.getElementById('autoSavePill');
+    const toggle = document.getElementById('autoSaveToggle');
+    const label = document.getElementById('autoSaveLabel');
+    if (!activeProfileName) {
+      pill.classList.add('disabled');
+      toggle.disabled = true;
+      toggle.checked = false;
+      label.textContent = 'Auto-Save (erst Profil speichern)';
+    } else {
+      pill.classList.remove('disabled');
+      toggle.disabled = false;
+      toggle.checked = autoSaveEnabled;
+      label.textContent = autoSaveEnabled ? `Auto-Save AN (${activeProfileName})` : `Auto-Save AUS (${activeProfileName})`;
+    }
+  }
+
+  document.getElementById('autoSaveToggle').addEventListener('change', (e) => {
+    if (!activeProfileName) return;
+    autoSaveEnabled = e.target.checked;
+    if (autoSaveEnabled) markConfigChanged();
+    updateAutoSaveUI();
+  });
+
+  function showDialog({ title, text, buttons }) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmText').textContent = text;
+    const btnWrap = document.getElementById('confirmButtons');
+    btnWrap.innerHTML = '';
+    buttons.forEach(b => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn ' + (b.cls || 'btn-cancel');
+      btn.textContent = b.label;
+      btn.onclick = () => { closeModal('confirmModal'); if (b.onClick) b.onClick(); };
+      btnWrap.appendChild(btn);
+    });
+    document.getElementById('confirmModal').style.display = 'flex';
+  }
+
+  function guardBeforeOverwrite(actionName, proceedFn) {
+    showDialog({
+      title: '💾 Aktuelle Einstellungen zuerst sichern?',
+      text: `Bevor ${actionName}, möchtest du deine aktuellen Einstellungen zuerst noch sichern?`,
+      buttons: [
+        { label: 'Abbrechen', cls: 'btn-cancel' },
+        { label: 'Nein, direkt fortfahren', cls: 'btn-save', onClick: proceedFn },
+        {
+          label: 'Ja, zuerst sichern', cls: 'btn-save',
+          onClick: () => {
+            showDialog({
+              title: '📦 Wie möchtest du sichern?',
+              text: 'Wähle aus, wo deine aktuellen Einstellungen gesichert werden sollen:',
+              buttons: [
+                { label: 'Abbrechen', cls: 'btn-cancel' },
+                {
+                  label: '☁️ Als Profil speichern (GitHub / Browser)', cls: 'btn-save',
+                  onClick: async () => {
+                    const backupName = (activeProfileName || 'Sicherung') + ' (Backup)';
+                    const profiles = loadAllProfilesLocal();
+                    profiles[backupName] = {
+                      deviceConfig: JSON.parse(JSON.stringify(deviceConfig)),
+                      presetIcons: JSON.parse(JSON.stringify(presetIcons))
+                    };
+                    localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(profiles));
+                    const history = recordHistoryEntry(backupName);
+                    await syncCloudWithGithub({ profiles, history });
+                    showToast(`☁️ Als „${backupName}“ gesichert!`);
+                    proceedFn();
+                  }
+                },
+                {
+                  label: '⬇️ Als .json in Downloads', cls: 'btn-save',
+                  onClick: () => {
+                    downloadFullBackupJson();
+                    showToast('⬇️ Als .json in Downloads gesichert!');
+                    proceedFn();
+                  }
+                }
+              ]
+            });
+          }
+        }
+      ]
+    });
+  }
+  function reindexModeNames() {
+    deviceConfig.modes.forEach((m, idx) => {
+      if (!m.isCustomName || /^Modus\s+\d+$/i.test(m.name.trim())) {
+        m.name = `Modus ${idx + 1}`;
+        m.isCustomName = false;
+      }
+    });
+  }
+
+  function addMode() {
+    if (deviceConfig.modes.length >= MAX_MODES) {
+      showToast(`⚠️ Maximal ${MAX_MODES} Modi möglich!`, true);
+      return;
+    }
+    const nextNum = deviceConfig.modes.length + 1;
+    const color = getUniqueModeColor();
+    const baseKeys = JSON.parse(JSON.stringify(deviceConfig.modes[0].keys));
+    const baseEnc = JSON.parse(JSON.stringify(deviceConfig.modes[0].encoder));
+    deviceConfig.modes.push({ id: Date.now(), name: `Modus ${nextNum}`, isCustomName: false, color, encoder: baseEnc, keys: baseKeys });
+    reindexModeNames();
+    currentMode = deviceConfig.modes.length - 1;
+    markConfigChanged();
+    renderAll();
+  }
+
+  function deleteMode(idx, e) {
+    if (e) e.stopPropagation();
+    if (deviceConfig.modes.length <= 1) return;
+    const modeName = deviceConfig.modes[idx].name;
+    showDialog({
+      title: '🗑️ Modus löschen?',
+      text: `Möchtest du „${modeName}“ wirklich löschen?`,
+      buttons: [
+        { label: 'Abbrechen', cls: 'btn-cancel' },
+        {
+          label: 'Ja, löschen', cls: 'btn-danger',
+          onClick: () => {
+            deviceConfig.modes.splice(idx, 1);
+            reindexModeNames();
+            if (currentMode >= deviceConfig.modes.length) currentMode = deviceConfig.modes.length - 1;
+            markConfigChanged();
+            renderAll();
+          }
+        }
+      ]
+    });
+  }
+
+  function isKeyDifferentAcrossModes(slotIndex) {
+    if (deviceConfig.modes.length < 2) return false;
+    const ref = deviceConfig.modes[0].keys[slotIndex];
+    return deviceConfig.modes.some(m => {
+      const k = m.keys[slotIndex];
+      return k.shortcut !== ref.shortcut || k.path !== ref.path || k.label !== ref.label;
+    });
+  }
+  function isEncoderDifferentAcrossModes() {
+    if (deviceConfig.modes.length < 2) return false;
+    const ref = deviceConfig.modes[0].encoder;
+    return deviceConfig.modes.some(m => {
+      const e = m.encoder;
+      return e.ccw !== ref.ccw || e.cw !== ref.cw || e.click !== ref.click;
+    });
+  }
+  function openDiffModal(type, slotIndex = 0) {
+    const list = document.getElementById('diffComparisonList');
+    list.innerHTML = '';
+    deviceConfig.modes.forEach(m => {
+      if (type === 'key') {
+        const k = m.keys[slotIndex];
+        const info = k.shortcut ? `${k.label} (${k.shortcut}${k.path ? ' → ' + k.path : ''})` : 'Leer / Deaktiviert';
+        list.innerHTML += `<div class="diff-list-item"><span><strong style="color:${m.color}">●</strong> ${m.name}</span><span>${info}</span></div>`;
+      } else {
+        const e = m.encoder;
+        const info = (e.ccw || e.cw || e.click) ? `${e.label} (${e.ccw} / ${e.cw} / ${e.click})` : 'Deaktiviert';
+        list.innerHTML += `<div class="diff-list-item"><span><strong style="color:${m.color}">●</strong> ${m.name}</span><span>${info}</span></div>`;
+      }
+    });
+    document.getElementById('diffModal').style.display = 'flex';
+  }
+  function renderIconPool() {
+    const pool = document.getElementById('iconPool');
+    pool.innerHTML = '';
+    presetIcons.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'draggable-item';
+      div.draggable = true;
+      div.innerHTML = `<div class="item-icon">${item.isImg ? `<img src="${item.icon}">` : item.icon}</div><div class="item-label">${item.label}</div>`;
+      div.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('sourceType', 'preset');
+        e.dataTransfer.setData('presetIndex', idx);
+      });
+      div.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        editTarget = { type: 'preset', index: idx };
+        const menu = document.getElementById('contextMenu');
+        document.getElementById('ctxTitle').textContent = item.label;
+        document.getElementById('ctxDesc').textContent = item.desc || 'Icon-Vorlage';
+        document.getElementById('ctxMeta').textContent = item.shortcut
+          ? `Vorlage: ${item.shortcut}` + (item.path ? ` → "${item.path}"` : '')
+          : 'Noch kein Shortcut hinterlegt';
+        document.getElementById('openEditorBtn').style.display = 'inline-block';
+        document.getElementById('syncAllModesBtn').style.display = 'none';
+        menu.style.display = 'block';
+        menu.style.left = Math.min(e.pageX, window.innerWidth - 280) + 'px';
+        menu.style.top = Math.min(e.pageY, window.innerHeight - 170) + 'px';
+      });
+      pool.appendChild(div);
+    });
+  }
+
+  function renderModeUI() {
+    const tabs = document.getElementById('modeTabs');
+    tabs.innerHTML = '';
+    deviceConfig.modes.forEach((m, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mode-tab' + (idx === currentMode ? ' active' : '');
+      const delHtml = deviceConfig.modes.length > 1 ? `<span class="mode-del" title="Modus löschen" onclick="deleteMode(${idx}, event)">×</span>` : '';
+      btn.innerHTML = `<span class="mode-dot" style="background:${m.color}; box-shadow:0 0 8px ${m.color};"></span>${m.name}${delHtml}`;
+      btn.onclick = () => { currentMode = idx; renderAll(); };
+      tabs.appendChild(btn);
+    });
+
+    if (deviceConfig.modes.length < MAX_MODES) {
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'add-mode-btn';
+      addBtn.title = `Neuen Modus hinzufügen (${deviceConfig.modes.length}/${MAX_MODES})`;
+      addBtn.textContent = '+';
+      addBtn.onclick = addMode;
+      tabs.appendChild(addBtn);
+    }
+
+    const activeM = deviceConfig.modes[currentMode];
+    const bulb = document.getElementById('ledBulb');
+    bulb.style.background = activeM.color;
+    bulb.style.boxShadow = `0 0 18px ${activeM.color}, 0 0 6px #fff`;
+    document.getElementById('ledCaption').innerHTML = `Status LED<br><strong>${activeM.name}</strong>`;
+
+    const encBtn = document.getElementById('encoderBtn');
+    document.getElementById('encoderSummary').textContent = activeM.encoder.label || 'Leer';
+    const oldEncDot = encBtn.querySelector('.diff-dot');
+    if (oldEncDot) oldEncDot.remove();
+    if (isEncoderDifferentAcrossModes()) {
+      const dot = document.createElement('span');
+      dot.className = 'diff-dot';
+      dot.onclick = (e) => { e.stopPropagation(); openDiffModal('encoder'); };
+      encBtn.appendChild(dot);
+    }
+  }
+  function renderGrid() {
+    const grid = document.getElementById('keyGrid');
+    grid.innerHTML = '';
+    const keys = deviceConfig.modes[currentMode].keys;
+
+    keys.forEach((key, index) => {
+      const slot = document.createElement('div');
+      slot.className = 'key-slot' + (key.isModeKey ? ' mode-key' : '');
+      slot.draggable = !key.isModeKey;
+      const showDiff = !key.isModeKey && isKeyDifferentAcrossModes(index);
+
+      slot.innerHTML = `
+        <span class="key-num">${key.slot}</span>
+        ${key.isModeKey ? '<span class="menu-tag">Mode/5s</span>' : ''}
+        ${showDiff ? `<span class="diff-dot" title="Unterschiedlich in den Modi – klicken für Info" onclick="event.stopPropagation(); openDiffModal('key', ${index})"></span>` : ''}
+        <div class="item-icon">${key.isImg ? `<img src="${key.icon}">` : (key.icon || '➕')}</div>
+        <div class="item-label">${key.label}</div>
+        ${key.shortcut && !key.isModeKey ? `<span class="key-shortcut-badge">${key.shortcut}</span>` : ''}
+      `;
+
+      if (key.isModeKey) {
+        slot.addEventListener('click', () => { currentMode = (currentMode + 1) % deviceConfig.modes.length; renderAll(); });
+      }
+
+      slot.addEventListener('dragstart', (e) => { e.dataTransfer.setData('sourceType', 'slot'); e.dataTransfer.setData('slotIndex', index); });
+      slot.addEventListener('dragover', (e) => { if (!key.isModeKey) { e.preventDefault(); slot.classList.add('drag-target'); } });
+      slot.addEventListener('dragleave', () => slot.classList.remove('drag-target'));
+      slot.addEventListener('drop', (e) => {
+        if (key.isModeKey) return;
+        e.preventDefault();
+        slot.classList.remove('drag-target');
+        const sourceType = e.dataTransfer.getData('sourceType');
+        if (sourceType === 'preset') {
+          const preset = presetIcons[e.dataTransfer.getData('presetIndex')];
+          keys[index] = { ...keys[index], icon: preset.icon, isImg: preset.isImg, label: preset.label, desc: preset.desc, shortcut: preset.shortcut, path: preset.path || '' };
+          markConfigChanged();
+          renderAll();
+          if (isWinRCombo(preset.shortcut)) openEditor('slot', index);
+        } else if (sourceType === 'slot') {
+          const fromIdx = parseInt(e.dataTransfer.getData('slotIndex'));
+          if (fromIdx === 7) return;
+          const temp = { ...keys[index] };
+          keys[index] = { ...keys[fromIdx], slot: index + 1 };
+          keys[fromIdx] = { ...temp, slot: fromIdx + 1 };
+          markConfigChanged();
+          renderAll();
+        }
+      });
+
+      slot.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        editTarget = { type: 'slot', index };
+        const menu = document.getElementById('contextMenu');
+        document.getElementById('ctxTitle').textContent = key.label;
+        document.getElementById('ctxDesc').textContent = key.desc;
+        document.getElementById('ctxMeta').textContent = key.shortcut ? `Befehl (${deviceConfig.modes[currentMode].name}): ${key.shortcut}` + (key.path ? ` → "${key.path}"` : '') : 'In diesem Modus leer / deaktiviert';
+        document.getElementById('openEditorBtn').style.display = key.isModeKey ? 'none' : 'inline-block';
+        document.getElementById('syncAllModesBtn').style.display = key.isModeKey ? 'none' : 'inline-block';
+        menu.style.display = 'block';
+        menu.style.left = Math.min(e.pageX, window.innerWidth - 280) + 'px';
+        menu.style.top = Math.min(e.pageY, window.innerHeight - 170) + 'px';
+      });
+      grid.appendChild(slot);
+    });
+  }
+  document.getElementById('syncAllModesBtn').addEventListener('click', () => {
+    document.getElementById('contextMenu').style.display = 'none';
+    if (editTarget.type !== 'slot' || editTarget.index === null) return;
+    const sourceKey = deviceConfig.modes[currentMode].keys[editTarget.index];
+    deviceConfig.modes.forEach(m => {
+      m.keys[editTarget.index] = JSON.parse(JSON.stringify(sourceKey));
+    });
+    markConfigChanged();
+    renderAll();
+    showToast(`🔁 Taste ${editTarget.index + 1} auf alle Modi übertragen!`);
+  });
+
+  const trashZone = document.getElementById('trashZone');
+  trashZone.addEventListener('dragover', (e) => { e.preventDefault(); trashZone.classList.add('dragover'); });
+  trashZone.addEventListener('dragleave', () => trashZone.classList.remove('dragover'));
+  trashZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    trashZone.classList.remove('dragover');
+    const sourceType = e.dataTransfer.getData('sourceType');
+    if (sourceType === 'slot') {
+      const idx = parseInt(e.dataTransfer.getData('slotIndex'));
+      if (idx === 7) return;
+      const targetKey = deviceConfig.modes[currentMode].keys[idx];
+      if (!targetKey.shortcut && targetKey.label === 'Leer') return;
+      showDialog({
+        title: '🗑️ Taste löschen?',
+        text: `Möchtest du Taste ${idx + 1} („${targetKey.label}“) wirklich leeren?`,
+        buttons: [
+          { label: 'Abbrechen', cls: 'btn-cancel' },
+          {
+            label: 'Ja, löschen', cls: 'btn-danger',
+            onClick: () => {
+              deviceConfig.modes[currentMode].keys[idx] = { slot: idx + 1, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'In diesem Modus deaktiviert / leer.', shortcut: '', path: '' };
+              markConfigChanged();
+              renderAll();
+            }
+          }
+        ]
+      });
+    } else if (sourceType === 'preset') {
+      const pIdx = parseInt(e.dataTransfer.getData('presetIndex'));
+      if (presetIcons[pIdx]) {
+        showDialog({
+          title: '🗑️ Icon löschen?',
+          text: `Möchtest du „${presetIcons[pIdx].label}“ wirklich aus der Auswahl entfernen?`,
+          buttons: [
+            { label: 'Abbrechen', cls: 'btn-cancel' },
+            {
+              label: 'Ja, löschen', cls: 'btn-danger',
+              onClick: () => { presetIcons.splice(pIdx, 1); markConfigChanged(); renderIconPool(); }
+            }
+          ]
+        });
+      }
+    }
+  });
+  window.addEventListener('click', (e) => { if (!e.target.closest('#contextMenu')) document.getElementById('contextMenu').style.display = 'none'; });
+  document.getElementById('openEditorBtn').addEventListener('click', () => {
+    document.getElementById('contextMenu').style.display = 'none';
+    if (editTarget.index !== null) openEditor(editTarget.type, editTarget.index);
+  });
+
+  function openEditor(type, index) {
+    editTarget = { type, index };
+    const item = type === 'preset' ? presetIcons[index] : deviceConfig.modes[currentMode].keys[index];
+    document.getElementById('modalKeyNum').textContent = type === 'preset'
+      ? `Icon-Vorlage: ${item.label}`
+      : `Taste ${item.slot} • ${deviceConfig.modes[currentMode].name}`;
+    document.getElementById('editLabel').value = item.label;
+    document.getElementById('editDesc').value = item.desc;
+    document.getElementById('editShortcut').value = item.shortcut;
+    document.getElementById('editPath').value = item.path || '';
+    checkWinRTrigger(item.shortcut);
+    document.getElementById('editorModal').style.display = 'flex';
+  }
+  function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+  function isWinRCombo(val) { const c = val.toUpperCase().replace(/\s+/g, ''); return c === 'W+R' || c === 'WIN+R' || c === 'GUI+R'; }
+  function checkWinRTrigger(val) { document.getElementById('winrBox').style.display = isWinRCombo(val) ? 'flex' : 'none'; }
+  document.getElementById('editShortcut').addEventListener('input', (e) => checkWinRTrigger(e.target.value));
+  function addKeyChip(combo) { document.getElementById('editShortcut').value = combo; checkWinRTrigger(combo); }
+
+  function saveKeyEdit() {
+    if (editTarget.index === null) return;
+    const item = editTarget.type === 'preset'
+      ? presetIcons[editTarget.index]
+      : deviceConfig.modes[currentMode].keys[editTarget.index];
+    let shortcutVal = document.getElementById('editShortcut').value.trim().toUpperCase();
+    const isWinR = isWinRCombo(shortcutVal);
+    if (isWinR) shortcutVal = 'W+R';
+    item.label = document.getElementById('editLabel').value || (editTarget.type === 'preset' ? 'Icon' : 'Leer');
+    item.desc = document.getElementById('editDesc').value || '';
+    item.shortcut = shortcutVal;
+    item.path = isWinR ? document.getElementById('editPath').value.trim() : '';
+    if (editTarget.type === 'slot' && !shortcutVal) { item.icon = ''; item.isImg = false; }
+    closeModal('editorModal');
+    markConfigChanged();
+    renderIconPool();
+    renderAll();
+  }
+
+  let vkbModifiers = new Set();
+  let vkbMainKey = '';
+  const vkbRows = [
+    ['ESC', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'DEL'],
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'BACKSPACE'],
+    ['TAB', 'Q', 'W', 'E', 'R', 'T', 'Z', 'U', 'I', 'O', 'P'],
+    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'ENTER'],
+    ['SHIFT', 'Y', 'X', 'C', 'V', 'B', 'N', 'M', 'UP'],
+    ['CTRL', 'WIN', 'ALT', 'SPACE', 'LEFT', 'DOWN', 'RIGHT', 'MEDIA_MUTE']
+  ];
+  const vkbModKeys = new Set(['CTRL', 'WIN', 'ALT', 'SHIFT']);
+
+  function openVirtualKeyboard() {
+    vkbModifiers.clear();
+    vkbMainKey = '';
+    const existing = document.getElementById('editShortcut').value.trim().toUpperCase();
+    if (existing) {
+      existing.split('+').forEach(p => {
+        const clean = p.trim();
+        if (vkbModKeys.has(clean)) vkbModifiers.add(clean);
+        else if (clean) vkbMainKey = clean;
+      });
+    }
+    renderVirtualKb();
+    document.getElementById('virtualKbModal').style.display = 'flex';
+  }
+
+  function renderVirtualKb() {
+    const container = document.getElementById('vkbContainer');
+    container.innerHTML = '';
+    vkbRows.forEach(row => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'vkb-row';
+      row.forEach(k => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isMod = vkbModKeys.has(k);
+        const isActive = isMod ? vkbModifiers.has(k) : (vkbMainKey === k);
+        btn.className = 'vkb-key' + (k === 'SPACE' ? ' wide' : '') + (isActive ? ' active' : '');
+        btn.textContent = k;
+        btn.onclick = () => {
+          if (isMod) {
+            if (vkbModifiers.has(k)) vkbModifiers.delete(k); else vkbModifiers.add(k);
+          } else {
+            vkbMainKey = (vkbMainKey === k) ? '' : k;
+          }
+          renderVirtualKb();
+        };
+        rowDiv.appendChild(btn);
+      });
+      container.appendChild(rowDiv);
+    });
+    const parts = [...vkbModifiers];
+    if (vkbMainKey) parts.push(vkbMainKey);
+    document.getElementById('vkbPreview').textContent = parts.length ? parts.join('+') : 'Noch nichts gewählt';
+  }
+
+  function clearVirtualKb() { vkbModifiers.clear(); vkbMainKey = ''; renderVirtualKb(); }
+  function applyVirtualKb() {
+    const parts = [...vkbModifiers];
+    if (vkbMainKey) parts.push(vkbMainKey);
+    const result = parts.join('+');
+    document.getElementById('editShortcut').value = result;
+    checkWinRTrigger(result);
+    closeModal('virtualKbModal');
+  }
+  document.getElementById('encoderBtn').addEventListener('click', openEncoderModal);
+  document.getElementById('encoderBtn').addEventListener('contextmenu', (e) => { e.preventDefault(); openEncoderModal(); });
+  function openEncoderModal() {
+    const m = deviceConfig.modes[currentMode];
+    document.getElementById('encModalMode').textContent = m.name;
+    document.getElementById('encCcw').value = m.encoder.ccw;
+    document.getElementById('encCw').value = m.encoder.cw;
+    document.getElementById('encClick').value = m.encoder.click;
+    document.getElementById('encLabel').value = m.encoder.label;
+    selectedEncoderPresetIndex = encoderPresets.findIndex(p => p.ccw === m.encoder.ccw && p.cw === m.encoder.cw && p.click === m.encoder.click);
+    renderEncoderPresets();
+    document.getElementById('encoderModal').style.display = 'flex';
+  }
+  function renderEncoderPresets() {
+    const list = document.getElementById('encoderPresetsList');
+    list.innerHTML = '';
+    encoderPresets.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn' + (idx === selectedEncoderPresetIndex ? ' active-preset' : '');
+      btn.textContent = p.name;
+      btn.onclick = () => {
+        selectedEncoderPresetIndex = idx;
+        document.getElementById('encCcw').value = p.ccw;
+        document.getElementById('encCw').value = p.cw;
+        document.getElementById('encClick').value = p.click;
+        document.getElementById('encLabel').value = p.label;
+        renderEncoderPresets();
+      };
+      list.appendChild(btn);
+    });
+  }
+  function saveCurrentAsEncoderPreset() {
+    const ccw = document.getElementById('encCcw').value.trim().toUpperCase();
+    const cw = document.getElementById('encCw').value.trim().toUpperCase();
+    const click = document.getElementById('encClick').value.trim().toUpperCase();
+    const label = document.getElementById('encLabel').value.trim() || 'Regler';
+    const existingIdx = encoderPresets.findIndex(p => p.label.toLowerCase() === label.toLowerCase());
+    if (existingIdx >= 0) {
+      encoderPresets[existingIdx] = { ...encoderPresets[existingIdx], ccw, cw, click, label };
+      selectedEncoderPresetIndex = existingIdx;
+      showToast(`✏️ Preset „${label}“ aktualisiert!`);
+    } else {
+      encoderPresets.push({ name: '🎛️ ' + label, ccw, cw, click, label });
+      selectedEncoderPresetIndex = encoderPresets.length - 1;
+      showToast(`💾 Neues Regler-Preset „${label}“ gespeichert!`);
+    }
+    localStorage.setItem(STORAGE_ENC_PRESETS_KEY, JSON.stringify(encoderPresets));
+    renderEncoderPresets();
+  }
+  function deleteSelectedEncoderPreset() {
+    if (selectedEncoderPresetIndex < 0 || !encoderPresets[selectedEncoderPresetIndex]) {
+      showToast('ℹ️ Bitte zuerst ein Preset oben auswählen.', true);
+      return;
+    }
+    const target = encoderPresets[selectedEncoderPresetIndex];
+    closeModal('encoderModal');
+    showDialog({
+      title: '🗑️ Regler-Preset löschen?',
+      text: `Möchtest du das Drehregler-Preset „${target.name}“ wirklich löschen?`,
+      buttons: [
+        { label: 'Abbrechen', cls: 'btn-cancel' },
+        {
+          label: 'Ja, löschen', cls: 'btn-danger',
+          onClick: () => {
+            encoderPresets.splice(selectedEncoderPresetIndex, 1);
+            selectedEncoderPresetIndex = -1;
+            localStorage.setItem(STORAGE_ENC_PRESETS_KEY, JSON.stringify(encoderPresets));
+            showToast(`🗑️ Preset „${target.name}“ gelöscht.`);
+          }
+        }
+      ]
+    });
+  }
+  function saveEncoderEdit() {
+    const enc = deviceConfig.modes[currentMode].encoder;
+    enc.ccw = document.getElementById('encCcw').value.trim().toUpperCase();
+    enc.cw = document.getElementById('encCw').value.trim().toUpperCase();
+    enc.click = document.getElementById('encClick').value.trim().toUpperCase();
+    enc.label = document.getElementById('encLabel').value.trim() || 'Leer';
+    closeModal('encoderModal');
+    markConfigChanged();
+    renderAll();
+  }
+
+  document.getElementById('ledBtn').addEventListener('click', renderLedModalList);
+  function renderLedModalList() {
+    const list = document.getElementById('ledSettingsList');
+    list.innerHTML = '';
+    deviceConfig.modes.forEach((m, idx) => {
+      list.innerHTML += `<div class="led-row"><input type="color" id="modeColor_${idx}" value="${m.color}"><input type="text" id="modeName_${idx}" value="${m.name}"></div>`;
+    });
+    document.getElementById('modalAddModeBtn').style.display = deviceConfig.modes.length < MAX_MODES ? 'inline-block' : 'none';
+    document.getElementById('ledModal').style.display = 'flex';
+  }
+  function addNewModeFromModal() { saveLedValuesOnly(); addMode(); renderLedModalList(); }
+  function saveLedValuesOnly() {
+    const seenColors = new Set();
+    let hadDuplicate = false;
+    deviceConfig.modes.forEach((m, idx) => {
+      const c = document.getElementById(`modeColor_${idx}`);
+      const n = document.getElementById(`modeName_${idx}`);
+      if (c) {
+        let chosen = c.value.toLowerCase();
+        if (seenColors.has(chosen)) { chosen = getUniqueModeColor().toLowerCase(); hadDuplicate = true; }
+        seenColors.add(chosen);
+        m.color = chosen;
+      }
+      if (n) {
+        const val = n.value.trim();
+        m.name = val || `Modus ${idx + 1}`;
+        m.isCustomName = !/^Modus\s+\d+$/i.test(m.name);
+      }
+    });
+    if (hadDuplicate) showToast('⚠️ Doppelte Modus-Farbe wurde automatisch angepasst!', true);
+  }
+  function saveLedSettings() { saveLedValuesOnly(); closeModal('ledModal'); markConfigChanged(); renderAll(); }
+  document.getElementById('openProfilesBtn').addEventListener('click', async () => {
+    document.getElementById('newProfileName').value = activeProfileName || '';
+    renderProfilesAndHistory();
+    document.getElementById('profilesModal').style.display = 'flex';
+    if (hardwareGithubToken) {
+      await syncCloudWithGithub(null);
+      renderProfilesAndHistory();
+    }
+  });
+
+  function renderProfilesAndHistory() {
+    const list = document.getElementById('savedProfilesList');
+    const profiles = loadAllProfilesLocal();
+    const names = Object.keys(profiles);
+    if (names.length === 0) {
+      list.innerHTML = '<div style="color:var(--text-muted); font-size:0.82rem;">Noch keine benannten Profile gespeichert.</div>';
+    } else {
+      list.innerHTML = '';
+      names.forEach(name => {
+        const isActive = name === activeProfileName;
+        const row = document.createElement('div');
+        row.className = 'profile-item';
+        row.innerHTML = `<span><strong>${name}</strong> ${isActive ? '<small style="color:#10b981;">(Aktiv)</small>' : ''}</span>`;
+        const btns = document.createElement('div');
+        btns.style.display = 'flex'; btns.style.gap = '6px';
+
+        const loadBtn = document.createElement('button');
+        loadBtn.className = 'chip-btn'; loadBtn.textContent = 'Laden';
+        loadBtn.onclick = () => {
+          closeModal('profilesModal');
+          guardBeforeOverwrite(`du das Profil „${name}“ lädst`, () => {
+            deviceConfig = JSON.parse(JSON.stringify(profiles[name].deviceConfig));
+            if (profiles[name].presetIcons) presetIcons = JSON.parse(JSON.stringify(profiles[name].presetIcons));
+            activeProfileName = name;
+            autoSaveEnabled = true;
+            currentMode = 0;
+            updateAutoSaveUI();
+            renderIconPool();
+            renderAll();
+            showToast(`📂 Profil „${name}“ geladen (Auto-Save aktiv).`);
+          });
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'chip-btn'; delBtn.style.color = '#fca5a5'; delBtn.textContent = '🗑️';
+        delBtn.onclick = () => {
+          closeModal('profilesModal');
+          showDialog({
+            title: '🗑️ Profil löschen?',
+            text: `Möchtest du das Profil „${name}“ wirklich dauerhaft löschen?`,
+            buttons: [
+              { label: 'Abbrechen', cls: 'btn-cancel' },
+              {
+                label: 'Ja, löschen', cls: 'btn-danger',
+                onClick: async () => {
+                  delete profiles[name];
+                  localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(profiles));
+                  const history = loadAllHistoryLocal();
+                  await syncCloudWithGithub({ profiles, history });
+                  if (activeProfileName === name) { activeProfileName = null; autoSaveEnabled = false; updateAutoSaveUI(); }
+                  showToast(`🗑️ Profil „${name}“ gelöscht.`);
+                }
+              }
+            ]
+          });
+        };
+        btns.appendChild(loadBtn); btns.appendChild(delBtn);
+        row.appendChild(btns);
+        list.appendChild(row);
+      });
+    }
+
+    const histBox = document.getElementById('historyScrollList');
+    const history = loadAllHistoryLocal();
+    if (history.length === 0) {
+      histBox.innerHTML = '<div style="color:var(--text-muted); font-size:0.82rem;">Noch keine Stände im Verlauf vorhanden.</div>';
+    } else {
+      histBox.innerHTML = '';
+      history.forEach((entry, idx) => {
+        const versionNum = history.length - idx;
+        const row = document.createElement('div');
+        row.className = 'profile-item';
+        row.innerHTML = `<span><strong>${entry.title}</strong> <small style="color:var(--text-muted);">• Stand #${versionNum}</small></span>`;
+        const btns = document.createElement('div');
+        btns.style.display = 'flex'; btns.style.gap = '6px';
+
+        const restoreBtn = document.createElement('button');
+        restoreBtn.className = 'chip-btn'; restoreBtn.textContent = 'Wiederherstellen';
+        restoreBtn.onclick = () => {
+          closeModal('profilesModal');
+          guardBeforeOverwrite(`du Stand #${versionNum} („${entry.title}“) wiederherstellst`, () => {
+            deviceConfig = JSON.parse(JSON.stringify(entry.deviceConfig));
+            if (entry.presetIcons) presetIcons = JSON.parse(JSON.stringify(entry.presetIcons));
+            currentMode = 0;
+            renderIconPool();
+            renderAll();
+            showToast(`🕒 Stand #${versionNum} wiederhergestellt!`);
+          });
+        };
+
+        const delHistBtn = document.createElement('button');
+        delHistBtn.className = 'chip-btn'; delHistBtn.style.color = '#fca5a5'; delHistBtn.textContent = '🗑️';
+        delHistBtn.onclick = () => {
+          closeModal('profilesModal');
+          showDialog({
+            title: '🗑️ Verlaufseintrag löschen?',
+            text: `Möchtest du Stand #${versionNum} („${entry.title}“) dauerhaft aus dem Verlauf löschen?`,
+            buttons: [
+              { label: 'Abbrechen', cls: 'btn-cancel' },
+              {
+                label: 'Ja, löschen', cls: 'btn-danger',
+                onClick: async () => {
+                  const updatedHist = loadAllHistoryLocal().filter(h => h.id !== entry.id);
+                  localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(updatedHist));
+                  await syncCloudWithGithub({ profiles: loadAllProfilesLocal(), history: updatedHist });
+                  showToast(`🗑️ Stand #${versionNum} gelöscht.`);
+                }
+              }
+            ]
+          });
+        };
+
+        btns.appendChild(restoreBtn); btns.appendChild(delHistBtn);
+        row.appendChild(btns);
+        histBox.appendChild(row);
+      });
+    }
+  }
+  async function saveCurrentProfile() {
+    const name = document.getElementById('newProfileName').value.trim();
+    if (!name) { showToast('⚠️ Bitte einen Namen eingeben!', true); return; }
+    const profiles = loadAllProfilesLocal();
+    profiles[name] = {
+      deviceConfig: JSON.parse(JSON.stringify(deviceConfig)),
+      presetIcons: JSON.parse(JSON.stringify(presetIcons))
+    };
+    localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(profiles));
+    activeProfileName = name;
+    autoSaveEnabled = true;
+    const history = recordHistoryEntry(name);
+    await syncCloudWithGithub({ profiles, history });
+    updateAutoSaveUI();
+    renderProfilesAndHistory();
+    showToast(`💾 „${name}“ gespeichert – Auto-Save ist jetzt aktiv!`);
+  }
+
+  function downloadFullBackupJson() {
+    const fullData = { app: "Papa's Macropad Configurator", version: 8, deviceConfig, presetIcons };
+    downloadJsonFile(JSON.stringify(fullData, null, 2), 'papa-macropad-backup.json');
+  }
+
+  function triggerJsonExportWithAsk() {
+    closeModal('profilesModal');
+    showDialog({
+      title: '⬇️ Einstellungen als .json herunterladen?',
+      text: 'Möchtest du die aktuellen Einstellungen jetzt als .json-Datei auf deinen PC herunterladen?',
+      buttons: [
+        { label: 'Abbrechen', cls: 'btn-cancel' },
+        { label: 'Ja, herunterladen', cls: 'btn-save', onClick: () => { downloadFullBackupJson(); showToast('⬇️ Backup heruntergeladen!'); } }
+      ]
+    });
+  }
+
+  document.getElementById('jsonImportInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        const importedConfig = parsed.deviceConfig || (parsed.modes ? parsed : null);
+        if (!importedConfig || !Array.isArray(importedConfig.modes)) throw new Error('Ungültig');
+        closeModal('profilesModal');
+        guardBeforeOverwrite(`die Datei „${file.name}“ geladen wird`, () => {
+          deviceConfig = importedConfig;
+          if (Array.isArray(parsed.presetIcons)) presetIcons = parsed.presetIcons;
+          currentMode = 0;
+          markConfigChanged();
+          renderIconPool();
+          renderAll();
+          showToast(`⬆️ „${file.name}“ erfolgreich geladen!`);
+        });
+      } catch {
+        showToast('❌ Ungültige .json-Konfigurationsdatei!', true);
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  function triggerFactoryReset() {
+    closeModal('profilesModal');
+    guardBeforeOverwrite('alles auf Werkseinstellungen zurückgesetzt wird', () => {
+      showDialog({
+        title: '⚠️ Wirklich komplett zurücksetzen?',
+        text: 'Alle Modi, Tastenbelegungen und eigenen Icons werden unwiderruflich auf den Anfangszustand zurückgesetzt.',
+        buttons: [
+          { label: 'Abbrechen', cls: 'btn-cancel' },
+          {
+            label: 'Ja, komplett zurücksetzen', cls: 'btn-danger',
+            onClick: () => {
+              deviceConfig = createFreshConfig();
+              presetIcons = JSON.parse(JSON.stringify(defaultPresets));
+              activeProfileName = null;
+              autoSaveEnabled = false;
+              currentMode = 0;
+              updateAutoSaveUI();
+              renderIconPool();
+              renderAll();
+              showToast('🔄 Auf Werkseinstellungen zurückgesetzt.');
+            }
+          }
+        ]
+      });
+    });
+  }
+  const uploadZone = document.getElementById('uploadZone');
+  const fileInput = document.getElementById('fileInput');
+  uploadZone.addEventListener('click', () => fileInput.click());
+  uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    const sourceType = e.dataTransfer.getData('sourceType');
+    if (sourceType === 'slot') {
+      const slotIdx = parseInt(e.dataTransfer.getData('slotIndex'));
+      const key = deviceConfig.modes[currentMode].keys[slotIdx];
+      if (!key || key.isModeKey || (!key.shortcut && key.label === 'Leer')) return;
+      const alreadyExists = presetIcons.some(p => p.label === key.label && p.shortcut === key.shortcut && (p.path || '') === (key.path || ''));
+      if (!alreadyExists) {
+        presetIcons.push({ id: 'custom_key_' + Date.now(), icon: key.icon || '⚡', isImg: key.isImg, label: key.label, desc: key.desc || 'Gespeicherte Taste: ' + key.label, shortcut: key.shortcut, path: key.path || '' });
+        markConfigChanged();
+        renderIconPool();
+        showToast(`✅ „${key.label}“ zu den Icons hinzugefügt!`);
+      } else {
+        showToast('ℹ️ Genau diese Aktion existiert schon in der Auswahl.', true);
+      }
+      return;
+    }
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+  function handleFiles(files) {
+    Array.from(files).forEach(file => {
+      if (!file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, 12);
+        presetIcons.push({ id: 'custom_' + Date.now(), icon: ev.target.result, isImg: true, label: cleanName, desc: 'Neues Icon: ' + cleanName, shortcut: '', path: '' });
+        markConfigChanged();
+        renderIconPool();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function showToast(msg, isError = false) {
+    const toast = document.getElementById('statusToast');
+    toast.textContent = msg;
+    toast.style.borderColor = isError ? '#ef4444' : '#10b981';
+    toast.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+  }
+
+  function buildCleanHardwarePayload() {
+    return {
+      version: 1,
+      modes: deviceConfig.modes.map(m => ({
+        name: m.name, color: m.color, encoder: m.encoder,
+        keys: m.keys.map(k => ({ slot: k.slot, isModeKey: k.isModeKey, label: k.label, shortcut: k.shortcut, path: k.path || '' }))
+      }))
+    };
+  }
+
+  function downloadJsonFile(jsonString, filename) {
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function askDownloadFallbackBecauseNoPad() {
+    showDialog({
+      title: '🔌 Kein Macropad gefunden',
+      text: 'Es wurde kein verbundenes Macropad gefunden. Möchtest du die Datei stattdessen als config.json auf deinen PC herunterladen?',
+      buttons: [
+        { label: 'Abbrechen', cls: 'btn-cancel' },
+        {
+          label: '⬇️ Ja, als config.json herunterladen', cls: 'btn-save',
+          onClick: () => {
+            downloadJsonFile(JSON.stringify(buildCleanHardwarePayload(), null, 2), 'config.json');
+            showToast('💾 config.json heruntergeladen.');
+          }
+        }
+      ]
+    });
+  }
+
+  document.getElementById('syncPadBtn').addEventListener('click', () => {
+    showDialog({
+      title: '⬇️ Auf Papa’s Macropad herunterladen?',
+      text: 'Möchtest du die aktuelle Konfiguration jetzt auf das Macropad übertragen?',
+      buttons: [
+        { label: 'Abbrechen', cls: 'btn-cancel' },
+        { label: 'Ja, jetzt übertragen', cls: 'btn-save', onClick: executeMacropadSync }
+      ]
+    });
+  });
+
+  async function executeMacropadSync() {
+    const payload = JSON.stringify(buildCleanHardwarePayload());
+    if ('serial' in navigator) {
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        const encoder = new TextEncoder();
+        const writer = port.writable.getWriter();
+        await writer.write(encoder.encode('CONFIG:' + payload + '\n'));
+        writer.releaseLock();
+        await port.close();
+        showToast('✅ Erfolgreich auf Papa’s Macropad gespeichert!');
+        return;
+      } catch (err) {
+        if (err.name === 'NotFoundError') {
+          askDownloadFallbackBecauseNoPad();
+          return;
+        }
+        showToast('⚠️ USB-Übertragung abgebrochen.', true);
+        return;
+      }
+    }
+    askDownloadFallbackBecauseNoPad();
+  }
+
+  function renderAll() { renderModeUI(); renderGrid(); }
+  updateAutoSaveUI();
+  renderIconPool();
+  renderAll();
+  if (hardwareGithubToken) syncCloudWithGithub(null);
+</script>
+</body>
+</html>
