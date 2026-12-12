@@ -139,11 +139,11 @@
     width: 94px; height: 94px; border-radius: 50%; border: 2px solid #4b5563;
     background: radial-gradient(circle at 35% 35%, #2e343d, #16191e);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: var(--text-main); font-size: 0.76rem; text-align: center; user-select: none;
+    color: var(--text-main); font-size: 0.76rem; font-weight: 600; text-align: center; user-select: none;
     cursor: pointer; transition: 0.15s; box-shadow: 0 6px 14px rgba(0,0,0,0.5); position: relative;
   }
   .encoder-slot:hover { border-color: var(--accent); transform: scale(1.04); }
-  .encoder-slot small { color: #93c5fd; font-size: 0.66rem; margin-top: 2px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .encoder-slot small { color: #93c5fd; font-size: 0.66rem; font-weight: 400; margin-top: 2px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .key-grid { display: grid; grid-template-columns: repeat(4, 100px); grid-template-rows: repeat(2, 100px); gap: 15px; }
   .key-slot {
@@ -225,6 +225,8 @@
   .vkb-key:hover { border-color: var(--accent); }
   .vkb-key.active { background: var(--accent); border-color: var(--accent); color: white; }
   .vkb-key.wide { min-width: 110px; }
+  .vkb-key.vkb-next { border-color: #10b981; color: #34d399; min-width: 44px; font-size: 0.95rem; font-weight: 800; }
+  .vkb-key.vkb-next.active { background: #10b981; border-color: #10b981; color: #ffffff; }
 
   .status-toast {
     position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
@@ -254,12 +256,12 @@
           Klicke rechts auf eine Taste (oder ein Icon links) und wähle ✏️ zum Anpassen.
         </div>
         <div class="quick-step">
-          <strong>3. Modi, LED & Regler</strong>
+          <strong>3. Modi, LED & Drehregler</strong>
           Klicke auf die Status-LED für RGB-Farben oder auf den Drehregler unten links.
         </div>
         <div class="quick-step">
-          <strong>4. Auf Macropad laden</strong>
-          Klicke oben rechts auf „Jetzt auf Macropad herunterladen“ – fertig!
+          <strong>4. Auslesen & Übertragen</strong>
+          Lies das Macropad per „⬆️ Vom Macropad auslesen“ aus oder speichere mit „⬇️ Jetzt auf Macropad herunterladen“.
         </div>
       </div>
     </div>
@@ -291,6 +293,7 @@
           <div class="mode-tabs" id="modeTabs"></div>
           <button type="button" class="profile-btn" onclick="openManualModal()" title="Benutzerhandbuch öffnen">📖</button>
           <button type="button" class="profile-btn" id="openProfilesBtn">💾 Profile & JSON</button>
+          <button type="button" class="profile-btn" id="readPadBtn" title="Aktuelle Belegung direkt vom angeschlossenen Macropad laden">⬆️ Vom Macropad auslesen</button>
           <button type="button" class="download-btn" id="syncPadBtn">⬇️ Jetzt auf Macropad herunterladen</button>
         </div>
       </div>
@@ -303,7 +306,7 @@
               <div class="led-caption" id="ledCaption">Status LED<br>Modus 1</div>
             </button>
             <button type="button" class="encoder-slot" id="encoderBtn" title="Drehregler einstellen">
-              <span>🎛️ Regler</span>
+              <span>Drehregler</span>
               <small id="encoderSummary">Vol - / +</small>
             </button>
           </div>
@@ -320,7 +323,7 @@
     <div class="modal" style="width: 740px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
         <h3 style="margin:0;">📖 Benutzerhandbuch</h3>
-        <input type="text" id="manualSearchInput" placeholder="🔍 Begriff suchen (z. B. Regler, Win+R, Modus)..."
+        <input type="text" id="manualSearchInput" placeholder="🔍 Begriff suchen (z. B. Drehregler, Win+R, Modus)..."
                style="background:#121417; border:1px solid var(--border); border-radius:8px; padding:7px 12px; color:var(--text-main); width:290px;">
       </div>
       <div class="manual-layout">
@@ -376,9 +379,9 @@
     </div>
   </div>
   <div class="modal-backdrop" id="virtualKbModal">
-    <div class="modal" style="width: 660px;">
+    <div class="modal" style="width: 680px;">
       <h3>⌨️ Virtuelle Tastatur</h3>
-      <p style="margin:0; font-size:0.82rem; color:var(--text-muted);">Klicke auf die gewünschten Tasten (Modifier wie <strong>WIN</strong>, <strong>CTRL</strong>, <strong>ALT</strong>, <strong>SHIFT</strong> bleiben aktiv, bis du eine Haupttaste wählst):</p>
+      <p style="margin:0; font-size:0.82rem; color:var(--text-muted);">Klicke auf die gewünschten Tasten (Modifier wie <strong>WIN</strong>, <strong>CTRL</strong>, <strong>ALT</strong>, <strong>SHIFT</strong> bleiben aktiv, bis du eine Haupttaste wählst). Mit <strong>+</strong> fügst du eine nächste Shortcuttaste hinzu:</p>
       <div class="vkb-preview" id="vkbPreview">Noch nichts gewählt</div>
       <div class="vkb-grid" id="vkbContainer"></div>
       <div class="modal-actions">
@@ -391,15 +394,15 @@
 
   <div class="modal-backdrop" id="encoderModal">
     <div class="modal" style="width: 490px;">
-      <h3>🎛️ Drehregler einstellen (<span id="encModalMode"></span>)</h3>
+      <h3>Drehregler einstellen (<span id="encModalMode"></span>)</h3>
       <div class="form-group">
         <label>Schnellwahl-Presets (anklicken zum Laden):</label>
         <div class="quick-keys" id="encoderPresetsList"></div>
       </div>
       <div class="form-group"><label>↺ Links drehen (CCW)</label><input type="text" id="encCcw" placeholder="z. B. VOL_DOWN"></div>
       <div class="form-group"><label>↻ Rechts drehen (CW)</label><input type="text" id="encCw" placeholder="z. B. VOL_UP"></div>
-      <div class="form-group"><label>⏺ Regler drücken (Klick)</label><input type="text" id="encClick" placeholder="z. B. MEDIA_MUTE"></div>
-      <div class="form-group"><label>Kurzanzeige auf dem Regler</label><input type="text" id="encLabel" placeholder="z. B. Vol - / +"></div>
+      <div class="form-group"><label>⏺ Drehregler drücken (Klick)</label><input type="text" id="encClick" placeholder="z. B. MEDIA_MUTE"></div>
+      <div class="form-group"><label>Kurzanzeige auf dem Drehregler</label><input type="text" id="encLabel" placeholder="z. B. Vol - / +"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:10px;">
         <button type="button" class="chip-btn" onclick="saveCurrentAsEncoderPreset()">💾 Als Preset speichern / überschreiben</button>
         <button type="button" class="chip-btn" style="color:#fca5a5;" onclick="deleteSelectedEncoderPreset()">🗑️ Gewähltes Preset löschen</button>
@@ -458,7 +461,7 @@
   <div class="modal-backdrop" id="diffModal">
     <div class="modal">
       <h3>🔵 Modus-Abweichung erkannt</h3>
-      <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Diese Taste (bzw. der Regler) ist für verschiedene Modi unterschiedlich konfiguriert:</p>
+      <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Diese Taste (bzw. der Drehregler) ist für verschiedene Modi unterschiedlich konfiguriert:</p>
       <div id="diffComparisonList" style="display:flex; flex-direction:column; gap:8px;"></div>
       <div class="modal-actions"><button type="button" class="btn btn-save" onclick="closeModal('diffModal')">Verstanden</button></div>
     </div>
@@ -492,28 +495,54 @@
     }
   })();
 
+  function normalizeShortcut(val, allowRepeatPlus = false) {
+    if (!val) return '';
+    let res = String(val)
+      .trim()
+      .toUpperCase()
+      .replace(/[,;]+/g, '+')
+      .replace(/\s*\+\s*/g, '+')
+      .replace(/\s+/g, '+');
+    if (!allowRepeatPlus) {
+      res = res.replace(/\+{2,}/g, '+');
+    }
+    return res.replace(/^\++|\++$/g, '');
+  }
+
   const manualChapters = [
     { id: 'start', title: '1. Erste Schritte & Oberfläche', body: 'Auf der Startseite gelangst du über „Konfigurator öffnen“ in den Editor. Oben rechts im Editor findest du jederzeit das kleine Buch-Symbol (📖), um dieses Handbuch wieder zu öffnen. Links liegen alle verfügbaren Aktionen & Icons, in der Mitte siehst du dein Macropad mit Status-LED, Drehregler und den 8 Tasten.' },
-    { id: 'keys', title: '2. Tasten belegen & Win + R Pfade', body: 'Ziehe ein Icon aus der linken Leiste per Drag & Drop auf eine der 8 Tasten. Mit einem Rechtsklick auf eine Taste (oder auf ein Icon links) öffnest du die Beschreibung und über den Bleistift (✏️) den Editor. Gibst du als Kombination „W+R“ (oder „WIN+R“) ein, erscheint automatisch ein Zusatzfeld für den Programmpfad (z. B. calc.exe). Sonderzeichen wie Doppelpunkt oder Backslash werden für QWERTZ-Tastaturen geschützt übertragen.' },
-    { id: 'vkb', title: '3. Virtuelle Tastatur nutzen', body: 'Im Tasten-Editor gibt es den Button „⌨️ Virtuelle Tastatur“. Damit kannst du Tastenkombinationen bequem per Mausklick zusammenstellen (inklusive WIN, CTRL, ALT, SHIFT und F1–F12), ohne dass Windows dabei selbst Shortcuts auslöst.' },
+    { id: 'keys', title: '2. Tasten belegen & Win + R Pfade', body: 'Ziehe ein Icon aus der linken Leiste per Drag & Drop auf eine der 8 Tasten. Auch die Mode-Taste lässt sich wie alle anderen Tasten frei auf jeden Platz verschieben. Mit einem Rechtsklick auf eine Taste (oder auf ein Icon links) öffnest du die Beschreibung und über den Bleistift (✏️) den Editor. Gibst du als Kombination „W+R“ (oder „WIN+R“) ein, erscheint automatisch ein Zusatzfeld für den Programmpfad (z. B. calc.exe). Sonderzeichen wie Doppelpunkt oder Backslash werden für QWERTZ-Tastaturen geschützt übertragen.' },
+    { id: 'vkb', title: '3. Virtuelle Tastatur nutzen', body: 'Im Tasten-Editor gibt es den Button „⌨️ Virtuelle Tastatur“. Damit kannst du Tastenkombinationen bequem per Mausklick zusammenstellen (inklusive WIN, CTRL, ALT, SHIFT, PLUS, MINUS und F1–F12), ohne dass Windows dabei selbst Shortcuts auslöst. Über die Taste „+“ fügst du direkt eine nächste Shortcuttaste hinzu.' },
     { id: 'encoder', title: '4. Drehregler & eigene Presets', body: 'Klicke unten links am Macropad auf den runden Drehregler, um Links-Dreh (CCW), Rechts-Dreh (CW) und Klick für den aktuellen Modus festzulegen. Du kannst eigene Vorlagen speichern, bearbeiten oder löschen.' },
     { id: 'modes', title: '5. Modi, Status-LED & Blauer Punkt', body: 'Dein Macropad unterstützt bis zu 10 Modi (umschaltbar über die Mode-Taste oder die Tabs oben). Klicke links oben auf die Status-LED, um Namen und eindeutige RGB-Farben pro Modus zu vergeben. Wenn eine Taste in verschiedenen Modi unterschiedlich belegt ist, erscheint ein kleiner blauer Punkt – ein Klick darauf zeigt dir den Vergleich aller Modi. Mit dem Symbol 🔁 im Rechtsklick-Menü überträgst du eine Taste auf alle Modi.' },
-    { id: 'save', title: '6. Speichern, Verlauf & Übertragung', body: 'Über „💾 Profile & JSON“ kannst du Konfigurationen unter einem Namen speichern. Sobald ein Profil einmal gespeichert wurde, lässt sich oben Auto-Save (wie in Word) aktivieren. Alle je erstellten Stände werden im scrollbaren Verlauf gesichert und sind über den Hardware-Schlüssel automatisch mit GitHub verknüpft. Vor jedem Überschreiben oder Download wirst du gefragt, ob du vorher noch sichern möchtest.' },
+    { id: 'save', title: '6. Speichern, Auslesen & Übertragen', body: 'Über „⬆️ Vom Macropad auslesen“ lädst du die aktuell auf dem Macropad gespeicherte Konfiguration direkt in den Editor. Mit „⬇️ Jetzt auf Macropad herunterladen“ überträgst du deine Änderungen per USB-WebSerial aufs Board. Über „💾 Profile & JSON“ kannst du Konfigurationen unter einem Namen speichern, Auto-Save (wie in Word) aktivieren und den Verlauf (inkl. GitHub-Sync) durchblättern.' },
     { id: 'trash', title: '7. Mülleimer & Schutzfunktionen', body: 'Ziehe eine Taste oder ein Icon aus der linken Leiste unten rechts in den Mülleimer, um es zu entfernen. Vor jedem Löschen erscheint eine Sicherheitsabfrage. Veränderte Tasten kannst du unten links in das Feld „+ Neue Icons hierher ziehen“ ablegen, um sie als neue Vorlage zu sichern.' }
   ];
+
+  // Standard-Icons direkt aus dem GitHub-Repository neben index.html (ohne Base64)
   const defaultPresets = [
-    { id: 'winr', icon: '🚀', isImg: false, label: 'App starten', desc: 'Öffnet Ausführen (Win+R) und startet ein Programm.', shortcut: 'W+R', path: 'notepad.exe' },
-    { id: 'copy', icon: '📋', isImg: false, label: 'Kopieren', desc: 'Kopiert die aktuelle Auswahl (Strg+C).', shortcut: 'CTRL+C', path: '' },
-    { id: 'paste', icon: '📥', isImg: false, label: 'Einfügen', desc: 'Fügt aus der Zwischenablage ein (Strg+V).', shortcut: 'CTRL+V', path: '' },
-    { id: 'mute', icon: '🔇', isImg: false, label: 'Ton Stumm', desc: 'Schaltet die Systemlautstärke stumm.', shortcut: 'MEDIA_MUTE', path: '' },
-    { id: 'f5', icon: '🔄', isImg: false, label: 'Reload (F5)', desc: 'Lädt die aktuelle Seite neu (F5).', shortcut: 'F5', path: '' },
-    { id: 'calc', icon: '🧮', isImg: false, label: 'Rechner', desc: 'Startet den Windows-Taschenrechner.', shortcut: 'W+R', path: 'calc.exe' }
+    { id: 'custom_1796933553123', icon: './Mode.png', isImg: true, label: 'Mode', desc: 'Neues Icon: Mode', shortcut: '', path: '' },
+    { id: 'custom_key_1796934360583', icon: './Ansys.png', isImg: true, label: 'Ansys', desc: '', shortcut: '', path: '' },
+    { id: 'custom_key_1796934364177', icon: './LS-Dyna.png', isImg: true, label: 'LS-Dyna', desc: 'Gespeicherte Taste: LS-Dyna', shortcut: '', path: '' },
+    { id: 'custom_key_1796934432200', icon: './Zwischenablage.png', isImg: true, label: 'ZwiaVerlauf', desc: 'Öffnet den Verlauf der Zwischenablage (muss einmal aktiviert werden).', shortcut: 'WIN+V', path: '' },
+    { id: 'custom_key_1796934701487', icon: './Screenshot.png', isImg: true, label: 'Screenshot', desc: 'Macht eine Bildschirmaufnahme.', shortcut: 'WIN+SHIFT+S', path: '' },
+    { id: 'custom_key_1796934729385', icon: './Speichern.png', isImg: true, label: 'Speichern', desc: 'Speichert.', shortcut: 'CTRL+S', path: '' },
+    { id: 'custom_key_1796934792991', icon: './Einstellungen.png', isImg: true, label: 'Einstellungen', desc: 'Öffnet die Geräteeinstellungen.', shortcut: 'WIN+I', path: '' },
+    { id: 'custom_key_1796934843721', icon: './Sperren.png', isImg: true, label: 'Sperren', desc: 'Sperrt den Bildschirm.', shortcut: 'WIN+L', path: '' },
+    { id: 'custom_key_1796934898383', icon: './R%C3%BCckg%C3%A4ngig.png', isImg: true, label: 'Rückgängig', desc: 'Macht den letzten Schritt rückgängig.', shortcut: 'CTRL+Z', path: '' },
+    { id: 'custom_key_1796934929361', icon: './Reload.png', isImg: true, label: 'Reload', desc: 'Lädt die Seite oder Ansicht neu.', shortcut: 'F5', path: '' },
+    { id: 'custom_key_1796934972561', icon: './taskmanager.png', isImg: true, label: 'Taskmanager', desc: 'Öffnet direkt den Task-Manager.', shortcut: 'CTRL+SHIFT+ESC', path: '' },
+    { id: 'custom_key_1796935112999', icon: './outlook.png', isImg: true, label: 'Outlook', desc: 'Startet Microsoft Outlook.', shortcut: 'W+R', path: 'ms-outlook:' },
+    { id: 'custom_key_1796935164928', icon: './teams.png', isImg: true, label: 'Teams', desc: 'Startet Microsoft Teams.', shortcut: 'W+R', path: 'ms-teams:' },
+    { id: 'custom_key_1796935216096', icon: './Rechner.png', isImg: true, label: 'Rechner', desc: 'Startet den Windows-Taschenrechner.', shortcut: 'W+R', path: 'ms-calculator:' },
+    { id: 'custom_key_1796935262449', icon: './Dokumente.png', isImg: true, label: 'Dokumente', desc: 'Öffnet direkt den Dokumente-Ordner.', shortcut: 'W+R', path: 'shell:Personal' },
+    { id: 'custom_key_desktop', icon: './Desktop.png', isImg: true, label: 'Desktop', desc: 'Minimiert alle Fenster und zeigt den Desktop.', shortcut: 'WIN+D', path: '' }
   ];
   let presetIcons = JSON.parse(JSON.stringify(defaultPresets));
 
   const defaultEncoderPresets = [
     { name: '🔊 Lautstärke', ccw: 'VOL_DOWN', cw: 'VOL_UP', click: 'MEDIA_MUTE', label: 'Vol - / +' },
-    { name: '🔍 Zoom', ccw: 'CTRL+-', cw: 'CTRL++', click: 'CTRL+0', label: 'Zoom' },
+    { name: '🔍 Zoom', ccw: 'CTRL+MINUS', cw: 'CTRL+PLUS', click: 'CTRL+0', label: 'Zoom' },
     { name: '🎬 Timeline', ccw: 'LEFT', cw: 'RIGHT', click: 'SPACE', label: 'Timeline' },
     { name: '🚫 Deaktiviert', ccw: '', cw: '', click: '', label: 'Deaktiviert' }
   ];
@@ -581,16 +610,18 @@
   }
 
   document.getElementById('manualSearchInput').addEventListener('input', (e) => renderManual(e.target.value));
+
   function createDefaultKeys() {
-    const keys = Array.from({ length: 8 }, (_, i) => ({
-      slot: i + 1, isModeKey: i === 7, icon: i === 7 ? '🎛️' : '', isImg: false,
-      label: i === 7 ? 'Mode / 5s' : 'Leer',
-      desc: i === 7 ? 'Kurz drücken: Modus wechseln. 5 Sek. halten: Config-UI öffnen.' : 'Noch keine Aktion zugewiesen.',
-      shortcut: i === 7 ? 'MODE_NEXT_5S_UI' : '', path: ''
-    }));
-    keys[0] = { ...keys[0], icon: '🔄', label: 'Reload (F5)', desc: 'Lädt die aktuelle Seite neu.', shortcut: 'F5' };
-    keys[1] = { ...keys[1], icon: '📋', label: 'Kopieren', desc: 'Kopiert die Auswahl.', shortcut: 'CTRL+C' };
-    return keys;
+    return [
+      { slot: 1, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'In diesem Modus deaktiviert / leer.', shortcut: '', path: '' },
+      { slot: 2, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'In diesem Modus deaktiviert / leer.', shortcut: '', path: '' },
+      { slot: 3, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'Noch keine Aktion zugewiesen.', shortcut: '', path: '' },
+      { slot: 4, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'Noch keine Aktion zugewiesen.', shortcut: '', path: '' },
+      { slot: 5, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'In diesem Modus deaktiviert / leer.', shortcut: '', path: '' },
+      { slot: 6, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'In diesem Modus deaktiviert / leer.', shortcut: '', path: '' },
+      { slot: 7, isModeKey: false, icon: '', isImg: false, label: 'Leer', desc: 'Noch keine Aktion zugewiesen.', shortcut: '', path: '' },
+      { slot: 8, isModeKey: true, icon: '🎛️', isImg: false, label: 'Mode / 5s', desc: 'Kurz drücken: Modus wechseln. 5 Sek. halten: Config-UI öffnen.', shortcut: 'MODE_NEXT_5S_UI', path: '' }
+    ];
   }
   function createDefaultEncoder() { return { label: 'Vol - / +', ccw: 'VOL_DOWN', cw: 'VOL_UP', click: 'MEDIA_MUTE' }; }
 
@@ -602,8 +633,7 @@
   function createFreshConfig() {
     return {
       modes: [
-        { id: 1, name: 'Modus 1', isCustomName: false, color: paletteColors[0], encoder: createDefaultEncoder(), keys: createDefaultKeys() },
-        { id: 2, name: 'Modus 2', isCustomName: false, color: paletteColors[1], encoder: createDefaultEncoder(), keys: createDefaultKeys() }
+        { id: 1, name: 'Modus 1', isCustomName: false, color: paletteColors[0], encoder: createDefaultEncoder(), keys: createDefaultKeys() }
       ]
     };
   }
@@ -625,7 +655,7 @@
     };
     try {
       if (!cachedGistId) {
-        const res = await fetch('https://github.com', { headers });
+        const res = await fetch('https://api.github.com/gists', { headers });
         if (!res.ok) return null;
         const gists = await res.json();
         const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
@@ -638,14 +668,14 @@
           files: { [GIST_FILENAME]: { content: JSON.stringify(pushPayload) } }
         });
         if (cachedGistId) {
-          await fetch(`https://github.com{cachedGistId}`, { method: 'PATCH', headers, body });
+          await fetch(`https://api.github.com/gists/${cachedGistId}`, { method: 'PATCH', headers, body });
         } else {
-          const createRes = await fetch('https://github.com', { method: 'POST', headers, body });
+          const createRes = await fetch('https://api.github.com/gists', { method: 'POST', headers, body });
           if (createRes.ok) { const created = await createRes.json(); cachedGistId = created.id; }
         }
         return pushPayload;
       } else if (cachedGistId) {
-        const detailRes = await fetch(`https://github.com{cachedGistId}`, { headers });
+        const detailRes = await fetch(`https://api.github.com/gists/${cachedGistId}`, { headers });
         if (!detailRes.ok) return null;
         const detail = await detailRes.json();
         const content = detail.files?.[GIST_FILENAME]?.content;
@@ -835,7 +865,7 @@
     const ref = deviceConfig.modes[0].keys[slotIndex];
     return deviceConfig.modes.some(m => {
       const k = m.keys[slotIndex];
-      return k.shortcut !== ref.shortcut || k.path !== ref.path || k.label !== ref.label;
+      return k.shortcut !== ref.shortcut || k.path !== ref.path || k.label !== ref.label || k.isModeKey !== ref.isModeKey;
     });
   }
   function isEncoderDifferentAcrossModes() {
@@ -941,8 +971,8 @@
     keys.forEach((key, index) => {
       const slot = document.createElement('div');
       slot.className = 'key-slot' + (key.isModeKey ? ' mode-key' : '');
-      slot.draggable = !key.isModeKey;
-      const showDiff = !key.isModeKey && isKeyDifferentAcrossModes(index);
+      slot.draggable = true;
+      const showDiff = isKeyDifferentAcrossModes(index);
 
       slot.innerHTML = `
         <span class="key-num">${key.slot}</span>
@@ -958,22 +988,33 @@
       }
 
       slot.addEventListener('dragstart', (e) => { e.dataTransfer.setData('sourceType', 'slot'); e.dataTransfer.setData('slotIndex', index); });
-      slot.addEventListener('dragover', (e) => { if (!key.isModeKey) { e.preventDefault(); slot.classList.add('drag-target'); } });
+      slot.addEventListener('dragover', (e) => { e.preventDefault(); slot.classList.add('drag-target'); });
       slot.addEventListener('dragleave', () => slot.classList.remove('drag-target'));
       slot.addEventListener('drop', (e) => {
-        if (key.isModeKey) return;
         e.preventDefault();
         slot.classList.remove('drag-target');
         const sourceType = e.dataTransfer.getData('sourceType');
         if (sourceType === 'preset') {
+          if (keys[index].isModeKey) {
+            showToast('ℹ️ Die Mode-Taste zuerst auf einen anderen Platz verschieben.', true);
+            return;
+          }
           const preset = presetIcons[e.dataTransfer.getData('presetIndex')];
-          keys[index] = { ...keys[index], icon: preset.icon, isImg: preset.isImg, label: preset.label, desc: preset.desc, shortcut: preset.shortcut, path: preset.path || '' };
+          keys[index] = {
+            ...keys[index],
+            icon: preset.icon,
+            isImg: preset.isImg,
+            label: preset.label,
+            desc: preset.desc,
+            shortcut: normalizeShortcut(preset.shortcut),
+            path: preset.path || ''
+          };
           markConfigChanged();
           renderAll();
           if (isWinRCombo(preset.shortcut)) openEditor('slot', index);
         } else if (sourceType === 'slot') {
           const fromIdx = parseInt(e.dataTransfer.getData('slotIndex'));
-          if (fromIdx === 7) return;
+          if (isNaN(fromIdx) || fromIdx === index) return;
           const temp = { ...keys[index] };
           keys[index] = { ...keys[fromIdx], slot: index + 1 };
           keys[fromIdx] = { ...temp, slot: fromIdx + 1 };
@@ -990,7 +1031,7 @@
         document.getElementById('ctxDesc').textContent = key.desc;
         document.getElementById('ctxMeta').textContent = key.shortcut ? `Befehl (${deviceConfig.modes[currentMode].name}): ${key.shortcut}` + (key.path ? ` → "${key.path}"` : '') : 'In diesem Modus leer / deaktiviert';
         document.getElementById('openEditorBtn').style.display = key.isModeKey ? 'none' : 'inline-block';
-        document.getElementById('syncAllModesBtn').style.display = key.isModeKey ? 'none' : 'inline-block';
+        document.getElementById('syncAllModesBtn').style.display = 'inline-block';
         menu.style.display = 'block';
         menu.style.left = Math.min(e.pageX, window.innerWidth - 280) + 'px';
         menu.style.top = Math.min(e.pageY, window.innerHeight - 170) + 'px';
@@ -1001,13 +1042,31 @@
   document.getElementById('syncAllModesBtn').addEventListener('click', () => {
     document.getElementById('contextMenu').style.display = 'none';
     if (editTarget.type !== 'slot' || editTarget.index === null) return;
-    const sourceKey = deviceConfig.modes[currentMode].keys[editTarget.index];
+    const targetIdx = editTarget.index;
+    const sourceKey = deviceConfig.modes[currentMode].keys[targetIdx];
+
+    if (sourceKey.isModeKey) {
+      deviceConfig.modes.forEach(m => {
+        const existingModeIdx = m.keys.findIndex(k => k.isModeKey);
+        if (existingModeIdx !== -1 && existingModeIdx !== targetIdx) {
+          const temp = { ...m.keys[targetIdx] };
+          m.keys[targetIdx] = { ...m.keys[existingModeIdx], slot: targetIdx + 1 };
+          m.keys[existingModeIdx] = { ...temp, slot: existingModeIdx + 1 };
+        }
+      });
+      markConfigChanged();
+      renderAll();
+      showToast(`🔁 Mode-Taste in allen Modi auf Taste ${targetIdx + 1} verschoben!`);
+      return;
+    }
+
     deviceConfig.modes.forEach(m => {
-      m.keys[editTarget.index] = JSON.parse(JSON.stringify(sourceKey));
+      if (m.keys[targetIdx].isModeKey) return;
+      m.keys[targetIdx] = { ...JSON.parse(JSON.stringify(sourceKey)), slot: targetIdx + 1 };
     });
     markConfigChanged();
     renderAll();
-    showToast(`🔁 Taste ${editTarget.index + 1} auf alle Modi übertragen!`);
+    showToast(`🔁 Taste ${targetIdx + 1} auf alle Modi übertragen!`);
   });
 
   const trashZone = document.getElementById('trashZone');
@@ -1019,8 +1078,12 @@
     const sourceType = e.dataTransfer.getData('sourceType');
     if (sourceType === 'slot') {
       const idx = parseInt(e.dataTransfer.getData('slotIndex'));
-      if (idx === 7) return;
       const targetKey = deviceConfig.modes[currentMode].keys[idx];
+      if (!targetKey) return;
+      if (targetKey.isModeKey) {
+        showToast('ℹ️ Die Mode-Taste kann verschoben, aber nicht gelöscht werden.', true);
+        return;
+      }
       if (!targetKey.shortcut && targetKey.label === 'Leer') return;
       showDialog({
         title: '🗑️ Taste löschen?',
@@ -1068,23 +1131,31 @@
       : `Taste ${item.slot} • ${deviceConfig.modes[currentMode].name}`;
     document.getElementById('editLabel').value = item.label;
     document.getElementById('editDesc').value = item.desc;
-    document.getElementById('editShortcut').value = item.shortcut;
+    document.getElementById('editShortcut').value = normalizeShortcut(item.shortcut);
     document.getElementById('editPath').value = item.path || '';
     checkWinRTrigger(item.shortcut);
     document.getElementById('editorModal').style.display = 'flex';
   }
   function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-  function isWinRCombo(val) { const c = val.toUpperCase().replace(/\s+/g, ''); return c === 'W+R' || c === 'WIN+R' || c === 'GUI+R'; }
+  function isWinRCombo(val) { const c = normalizeShortcut(val); return c === 'W+R' || c === 'WIN+R' || c === 'GUI+R'; }
   function checkWinRTrigger(val) { document.getElementById('winrBox').style.display = isWinRCombo(val) ? 'flex' : 'none'; }
   document.getElementById('editShortcut').addEventListener('input', (e) => checkWinRTrigger(e.target.value));
-  function addKeyChip(combo) { document.getElementById('editShortcut').value = combo; checkWinRTrigger(combo); }
+  document.getElementById('editShortcut').addEventListener('blur', (e) => {
+    e.target.value = normalizeShortcut(e.target.value);
+    checkWinRTrigger(e.target.value);
+  });
+  function addKeyChip(combo) {
+    const clean = normalizeShortcut(combo);
+    document.getElementById('editShortcut').value = clean;
+    checkWinRTrigger(clean);
+  }
 
   function saveKeyEdit() {
     if (editTarget.index === null) return;
     const item = editTarget.type === 'preset'
       ? presetIcons[editTarget.index]
       : deviceConfig.modes[currentMode].keys[editTarget.index];
-    let shortcutVal = document.getElementById('editShortcut').value.trim().toUpperCase();
+    let shortcutVal = normalizeShortcut(document.getElementById('editShortcut').value);
     const isWinR = isWinRCombo(shortcutVal);
     if (isWinR) shortcutVal = 'W+R';
     item.label = document.getElementById('editLabel').value || (editTarget.type === 'preset' ? 'Icon' : 'Leer');
@@ -1098,28 +1169,42 @@
     renderAll();
   }
 
+  let vkbCommitted = [];
   let vkbModifiers = new Set();
   let vkbMainKey = '';
+  let vkbNextPending = false;
   const vkbRows = [
     ['ESC', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'DEL'],
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'BACKSPACE'],
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'PLUS', 'MINUS', 'BACKSPACE'],
     ['TAB', 'Q', 'W', 'E', 'R', 'T', 'Z', 'U', 'I', 'O', 'P'],
     ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'ENTER'],
     ['SHIFT', 'Y', 'X', 'C', 'V', 'B', 'N', 'M', 'UP'],
-    ['CTRL', 'WIN', 'ALT', 'SPACE', 'LEFT', 'DOWN', 'RIGHT', 'MEDIA_MUTE']
+    ['CTRL', 'WIN', 'ALT', 'SPACE', 'LEFT', 'DOWN', 'RIGHT', 'MEDIA_MUTE', '+']
   ];
   const vkbModKeys = new Set(['CTRL', 'WIN', 'ALT', 'SHIFT']);
 
   function openVirtualKeyboard() {
+    vkbCommitted = [];
     vkbModifiers.clear();
     vkbMainKey = '';
-    const existing = document.getElementById('editShortcut').value.trim().toUpperCase();
+    vkbNextPending = false;
+    const existing = normalizeShortcut(document.getElementById('editShortcut').value);
     if (existing) {
-      existing.split('+').forEach(p => {
-        const clean = p.trim();
-        if (vkbModKeys.has(clean)) vkbModifiers.add(clean);
-        else if (clean) vkbMainKey = clean;
-      });
+      const rawTokens = existing.split('+').filter(Boolean);
+      const tokens = rawTokens.map((t, i) => (t === 'W' && i < rawTokens.length - 1) ? 'WIN' : t);
+      let modPrefixEnd = 0;
+      while (modPrefixEnd < tokens.length && vkbModKeys.has(tokens[modPrefixEnd])) {
+        modPrefixEnd++;
+      }
+      if (modPrefixEnd >= tokens.length - 1) {
+        for (let i = 0; i < modPrefixEnd; i++) vkbModifiers.add(tokens[i]);
+        if (modPrefixEnd === tokens.length - 1) vkbMainKey = tokens[modPrefixEnd];
+      } else {
+        vkbCommitted = tokens.slice(0, -1);
+        const last = tokens[tokens.length - 1];
+        if (vkbModKeys.has(last)) vkbModifiers.add(last);
+        else vkbMainKey = last;
+      }
     }
     renderVirtualKb();
     document.getElementById('virtualKbModal').style.display = 'flex';
@@ -1134,14 +1219,27 @@
       row.forEach(k => {
         const btn = document.createElement('button');
         btn.type = 'button';
+        const isNextBtn = k === '+';
         const isMod = vkbModKeys.has(k);
-        const isActive = isMod ? vkbModifiers.has(k) : (vkbMainKey === k);
-        btn.className = 'vkb-key' + (k === 'SPACE' ? ' wide' : '') + (isActive ? ' active' : '');
+        const isActive = isNextBtn ? vkbNextPending : (isMod ? vkbModifiers.has(k) : (vkbMainKey === k));
+        btn.className = 'vkb-key' + (k === 'SPACE' ? ' wide' : '') + (isNextBtn ? ' vkb-next' : '') + (isActive ? ' active' : '');
         btn.textContent = k;
+        if (isNextBtn) btn.title = 'Nächste Shortcuttaste hinzufügen';
         btn.onclick = () => {
-          if (isMod) {
+          if (isNextBtn) {
+            const currentStep = [...vkbModifiers];
+            if (vkbMainKey) currentStep.push(vkbMainKey);
+            if (currentStep.length > 0) {
+              vkbCommitted.push(...currentStep);
+              vkbModifiers.clear();
+              vkbMainKey = '';
+              vkbNextPending = true;
+            }
+          } else if (isMod) {
+            vkbNextPending = false;
             if (vkbModifiers.has(k)) vkbModifiers.delete(k); else vkbModifiers.add(k);
           } else {
+            vkbNextPending = false;
             vkbMainKey = (vkbMainKey === k) ? '' : k;
           }
           renderVirtualKb();
@@ -1150,16 +1248,24 @@
       });
       container.appendChild(rowDiv);
     });
-    const parts = [...vkbModifiers];
+    const parts = [...vkbCommitted, ...vkbModifiers];
     if (vkbMainKey) parts.push(vkbMainKey);
-    document.getElementById('vkbPreview').textContent = parts.length ? parts.join('+') : 'Noch nichts gewählt';
+    document.getElementById('vkbPreview').textContent = parts.length
+      ? parts.join('+') + (vkbNextPending ? '+...' : '')
+      : 'Noch nichts gewählt';
   }
 
-  function clearVirtualKb() { vkbModifiers.clear(); vkbMainKey = ''; renderVirtualKb(); }
+  function clearVirtualKb() {
+    vkbCommitted = [];
+    vkbModifiers.clear();
+    vkbMainKey = '';
+    vkbNextPending = false;
+    renderVirtualKb();
+  }
   function applyVirtualKb() {
-    const parts = [...vkbModifiers];
+    const parts = [...vkbCommitted, ...vkbModifiers];
     if (vkbMainKey) parts.push(vkbMainKey);
-    const result = parts.join('+');
+    const result = normalizeShortcut(parts.join('+'));
     document.getElementById('editShortcut').value = result;
     checkWinRTrigger(result);
     closeModal('virtualKbModal');
@@ -1197,19 +1303,19 @@
     });
   }
   function saveCurrentAsEncoderPreset() {
-    const ccw = document.getElementById('encCcw').value.trim().toUpperCase();
-    const cw = document.getElementById('encCw').value.trim().toUpperCase();
-    const click = document.getElementById('encClick').value.trim().toUpperCase();
-    const label = document.getElementById('encLabel').value.trim() || 'Regler';
+    const ccw = normalizeShortcut(document.getElementById('encCcw').value, true);
+    const cw = normalizeShortcut(document.getElementById('encCw').value, true);
+    const click = normalizeShortcut(document.getElementById('encClick').value, true);
+    const label = document.getElementById('encLabel').value.trim() || 'Drehregler';
     const existingIdx = encoderPresets.findIndex(p => p.label.toLowerCase() === label.toLowerCase());
     if (existingIdx >= 0) {
       encoderPresets[existingIdx] = { ...encoderPresets[existingIdx], ccw, cw, click, label };
       selectedEncoderPresetIndex = existingIdx;
       showToast(`✏️ Preset „${label}“ aktualisiert!`);
     } else {
-      encoderPresets.push({ name: '🎛️ ' + label, ccw, cw, click, label });
+      encoderPresets.push({ name: label, ccw, cw, click, label });
       selectedEncoderPresetIndex = encoderPresets.length - 1;
-      showToast(`💾 Neues Regler-Preset „${label}“ gespeichert!`);
+      showToast(`💾 Neues Drehregler-Preset „${label}“ gespeichert!`);
     }
     localStorage.setItem(STORAGE_ENC_PRESETS_KEY, JSON.stringify(encoderPresets));
     renderEncoderPresets();
@@ -1222,7 +1328,7 @@
     const target = encoderPresets[selectedEncoderPresetIndex];
     closeModal('encoderModal');
     showDialog({
-      title: '🗑️ Regler-Preset löschen?',
+      title: '🗑️ Drehregler-Preset löschen?',
       text: `Möchtest du das Drehregler-Preset „${target.name}“ wirklich löschen?`,
       buttons: [
         { label: 'Abbrechen', cls: 'btn-cancel' },
@@ -1240,9 +1346,9 @@
   }
   function saveEncoderEdit() {
     const enc = deviceConfig.modes[currentMode].encoder;
-    enc.ccw = document.getElementById('encCcw').value.trim().toUpperCase();
-    enc.cw = document.getElementById('encCw').value.trim().toUpperCase();
-    enc.click = document.getElementById('encClick').value.trim().toUpperCase();
+    enc.ccw = normalizeShortcut(document.getElementById('encCcw').value, true);
+    enc.cw = normalizeShortcut(document.getElementById('encCw').value, true);
+    enc.click = normalizeShortcut(document.getElementById('encClick').value, true);
     enc.label = document.getElementById('encLabel').value.trim() || 'Leer';
     closeModal('encoderModal');
     markConfigChanged();
@@ -1428,7 +1534,7 @@
   }
 
   function downloadFullBackupJson() {
-    const fullData = { app: "Papa's Macropad Configurator", version: 8, deviceConfig, presetIcons };
+    const fullData = { app: "Papa's Macropad Configurator", version: 10, deviceConfig, presetIcons };
     downloadJsonFile(JSON.stringify(fullData, null, 2), 'papa-macropad-backup.json');
   }
 
@@ -1476,7 +1582,7 @@
     guardBeforeOverwrite('alles auf Werkseinstellungen zurückgesetzt wird', () => {
       showDialog({
         title: '⚠️ Wirklich komplett zurücksetzen?',
-        text: 'Alle Modi, Tastenbelegungen und eigenen Icons werden unwiderruflich auf den Anfangszustand zurückgesetzt.',
+        text: 'Alle Modi, Tastenbelegungen und eigenen Icons werden unwiderruflich auf deine Standard-Einstellungen zurückgesetzt.',
         buttons: [
           { label: 'Abbrechen', cls: 'btn-cancel' },
           {
@@ -1512,7 +1618,7 @@
       if (!key || key.isModeKey || (!key.shortcut && key.label === 'Leer')) return;
       const alreadyExists = presetIcons.some(p => p.label === key.label && p.shortcut === key.shortcut && (p.path || '') === (key.path || ''));
       if (!alreadyExists) {
-        presetIcons.push({ id: 'custom_key_' + Date.now(), icon: key.icon || '⚡', isImg: key.isImg, label: key.label, desc: key.desc || 'Gespeicherte Taste: ' + key.label, shortcut: key.shortcut, path: key.path || '' });
+        presetIcons.push({ id: 'custom_key_' + Date.now(), icon: key.icon || '⚡', isImg: key.isImg, label: key.label, desc: key.desc || 'Gespeicherte Taste: ' + key.label, shortcut: normalizeShortcut(key.shortcut), path: key.path || '' });
         markConfigChanged();
         renderIconPool();
         showToast(`✅ „${key.label}“ zu den Icons hinzugefügt!`);
@@ -1551,8 +1657,21 @@
     return {
       version: 1,
       modes: deviceConfig.modes.map(m => ({
-        name: m.name, color: m.color, encoder: m.encoder,
-        keys: m.keys.map(k => ({ slot: k.slot, isModeKey: k.isModeKey, label: k.label, shortcut: k.shortcut, path: k.path || '' }))
+        name: m.name,
+        color: m.color,
+        encoder: {
+          ...m.encoder,
+          ccw: normalizeShortcut(m.encoder.ccw, true),
+          cw: normalizeShortcut(m.encoder.cw, true),
+          click: normalizeShortcut(m.encoder.click, true)
+        },
+        keys: m.keys.map(k => ({
+          slot: k.slot,
+          isModeKey: k.isModeKey,
+          label: k.label,
+          shortcut: normalizeShortcut(k.shortcut),
+          path: k.path || ''
+        }))
       }))
     };
   }
@@ -1563,6 +1682,187 @@
     const a = document.createElement('a');
     a.href = url; a.download = filename; a.click();
     URL.revokeObjectURL(url);
+  }
+
+  function findVisualMatchForKey(hwKey, slotIdx) {
+    const normShortcut = normalizeShortcut(hwKey.shortcut || '');
+    const hwPath = hwKey.path || '';
+    const hwLabel = hwKey.label || '';
+
+    for (const mode of deviceConfig.modes) {
+      const existing = mode.keys[slotIdx];
+      if (existing && (existing.icon || existing.isImg) &&
+          existing.label === hwLabel &&
+          normalizeShortcut(existing.shortcut) === normShortcut &&
+          (existing.path || '') === hwPath) {
+        return { icon: existing.icon, isImg: existing.isImg, desc: existing.desc };
+      }
+    }
+
+    const presetMatch = presetIcons.find(p =>
+      (p.label === hwLabel && normalizeShortcut(p.shortcut) === normShortcut && (p.path || '') === hwPath) ||
+      (normShortcut && normalizeShortcut(p.shortcut) === normShortcut && (p.path || '') === hwPath) ||
+      (hwLabel && hwLabel !== 'Leer' && p.label === hwLabel)
+    );
+    if (presetMatch) {
+      return { icon: presetMatch.icon, isImg: presetMatch.isImg, desc: presetMatch.desc };
+    }
+
+    if (hwKey.isModeKey) {
+      return {
+        icon: '🎛️',
+        isImg: false,
+        desc: 'Kurz drücken: Modus wechseln. 5 Sek. halten: Config-UI öffnen.'
+      };
+    }
+
+    return {
+      icon: normShortcut ? '⚡' : '',
+      isImg: false,
+      desc: normShortcut ? `Befehl: ${normShortcut}` : 'In diesem Modus deaktiviert / leer.'
+    };
+  }
+
+  function applyHardwareConfigToEditor(hwConfig) {
+    deviceConfig = {
+      modes: hwConfig.modes.slice(0, MAX_MODES).map((m, mIdx) => {
+        const modeName = (m.name || `Modus ${mIdx + 1}`).trim();
+        const keysBySlot = Array.from({ length: 8 }, (_, sIdx) => ({
+          slot: sIdx + 1,
+          isModeKey: false,
+          icon: '',
+          isImg: false,
+          label: 'Leer',
+          desc: 'Noch keine Aktion zugewiesen.',
+          shortcut: '',
+          path: ''
+        }));
+
+        (m.keys || []).forEach((k, kIdx) => {
+          const targetIdx = (k.slot >= 1 && k.slot <= 8) ? (k.slot - 1) : kIdx;
+          if (targetIdx < 0 || targetIdx >= 8) return;
+          const visual = findVisualMatchForKey(k, targetIdx);
+          keysBySlot[targetIdx] = {
+            slot: targetIdx + 1,
+            isModeKey: Boolean(k.isModeKey),
+            icon: visual.icon,
+            isImg: visual.isImg,
+            label: k.label || (k.isModeKey ? 'Mode / 5s' : 'Leer'),
+            desc: visual.desc,
+            shortcut: normalizeShortcut(k.shortcut || ''),
+            path: k.path || ''
+          };
+        });
+
+        return {
+          id: Date.now() + mIdx,
+          name: modeName,
+          isCustomName: !/^Modus\s+\d+$/i.test(modeName),
+          color: m.color || paletteColors[mIdx % paletteColors.length],
+          encoder: {
+            label: (m.encoder && m.encoder.label) ? m.encoder.label : 'Vol - / +',
+            ccw: normalizeShortcut(m.encoder ? m.encoder.ccw : '', true),
+            cw: normalizeShortcut(m.encoder ? m.encoder.cw : '', true),
+            click: normalizeShortcut(m.encoder ? m.encoder.click : '', true)
+          },
+          keys: keysBySlot
+        };
+      })
+    };
+  }
+
+  document.getElementById('readPadBtn').addEventListener('click', readFromMacropad);
+
+  async function readFromMacropad() {
+    if (!('serial' in navigator)) {
+      showToast('❌ WebSerial wird von diesem Browser nicht unterstützt (bitte Chrome oder Edge nutzen).', true);
+      return;
+    }
+
+    let port = null;
+    let reader = null;
+    let timeoutId = null;
+
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      try { await port.setSignals({ dataTerminalReady: true }); } catch {}
+      await new Promise(r => setTimeout(r, 120));
+
+      const encoder = new TextEncoder();
+      const writer = port.writable.getWriter();
+      await writer.write(encoder.encode('GET_CONFIG\n'));
+      writer.releaseLock();
+
+      const decoder = new TextDecoder();
+      reader = port.readable.getReader();
+      let rxBuffer = '';
+      let configLine = null;
+      let timedOut = false;
+
+      timeoutId = setTimeout(() => {
+        timedOut = true;
+        if (reader) reader.cancel().catch(() => {});
+      }, 4500);
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done || timedOut) break;
+        if (value) {
+          rxBuffer += decoder.decode(value, { stream: true });
+          const lines = rxBuffer.split('\n');
+          rxBuffer = lines.pop() || '';
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (line.startsWith('CONFIG:')) {
+              configLine = line.slice(7).trim();
+              break;
+            }
+          }
+          if (configLine !== null) break;
+        }
+      }
+
+      clearTimeout(timeoutId);
+      try { await reader.cancel(); } catch {}
+      try { reader.releaseLock(); } catch {}
+      reader = null;
+      await port.close();
+      port = null;
+
+      if (!configLine) {
+        showToast(timedOut ? '⚠️ Zeitüberschreitung: Keine Antwort vom Macropad.' : '⚠️ Keine gültige Konfiguration empfangen.', true);
+        return;
+      }
+
+      const parsed = JSON.parse(configLine);
+      if (!parsed || !Array.isArray(parsed.modes) || parsed.modes.length === 0) {
+        showToast('❌ Empfangenes JSON ist ungültig.', true);
+        return;
+      }
+
+      guardBeforeOverwrite('die Einstellungen vom Macropad geladen werden', () => {
+        applyHardwareConfigToEditor(parsed);
+        currentMode = 0;
+        markConfigChanged();
+        renderAll();
+        showToast('✅ Konfiguration erfolgreich vom Macropad ausgelesen!');
+      });
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (reader) {
+        try { await reader.cancel(); } catch {}
+        try { reader.releaseLock(); } catch {}
+      }
+      if (port) {
+        try { await port.close(); } catch {}
+      }
+      if (err && err.name === 'NotFoundError') {
+        showToast('ℹ️ Auswahl abgebrochen.', true);
+      } else {
+        showToast('⚠️ Auslesen vom Macropad fehlgeschlagen.', true);
+      }
+    }
   }
 
   function askDownloadFallbackBecauseNoPad() {
@@ -1596,18 +1896,73 @@
   async function executeMacropadSync() {
     const payload = JSON.stringify(buildCleanHardwarePayload());
     if ('serial' in navigator) {
+      let port = null;
+      let reader = null;
+      let timeoutId = null;
       try {
-        const port = await navigator.serial.requestPort();
+        port = await navigator.serial.requestPort();
         await port.open({ baudRate: 115200 });
+        try { await port.setSignals({ dataTerminalReady: true }); } catch {}
+        await new Promise(r => setTimeout(r, 120));
+
         const encoder = new TextEncoder();
         const writer = port.writable.getWriter();
         await writer.write(encoder.encode('CONFIG:' + payload + '\n'));
         writer.releaseLock();
+
+        let responseStatus = '';
+        if (port.readable) {
+          const decoder = new TextDecoder();
+          reader = port.readable.getReader();
+          let rxBuffer = '';
+          let timedOut = false;
+          timeoutId = setTimeout(() => {
+            timedOut = true;
+            if (reader) reader.cancel().catch(() => {});
+          }, 1500);
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done || timedOut) break;
+            if (value) {
+              rxBuffer += decoder.decode(value, { stream: true });
+              const lines = rxBuffer.split('\n');
+              rxBuffer = lines.pop() || '';
+              for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (line === 'OK' || line.startsWith('ERROR:')) {
+                  responseStatus = line;
+                  break;
+                }
+              }
+              if (responseStatus) break;
+            }
+          }
+          clearTimeout(timeoutId);
+          try { await reader.cancel(); } catch {}
+          try { reader.releaseLock(); } catch {}
+          reader = null;
+        }
+
         await port.close();
-        showToast('✅ Erfolgreich auf Papa’s Macropad gespeichert!');
+        port = null;
+
+        if (responseStatus.startsWith('ERROR:')) {
+          showToast('❌ Macropad meldet Fehler: ' + responseStatus, true);
+        } else {
+          showToast('✅ Erfolgreich auf Papa’s Macropad gespeichert!');
+        }
         return;
       } catch (err) {
-        if (err.name === 'NotFoundError') {
+        clearTimeout(timeoutId);
+        if (reader) {
+          try { await reader.cancel(); } catch {}
+          try { reader.releaseLock(); } catch {}
+        }
+        if (port) {
+          try { await port.close(); } catch {}
+        }
+        if (err && err.name === 'NotFoundError') {
           askDownloadFallbackBecauseNoPad();
           return;
         }
