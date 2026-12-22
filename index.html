@@ -204,6 +204,7 @@
   .diff-list-item, .profile-item { background: #121417; border: 1px solid var(--border); padding: 8px 11px; border-radius: 8px; font-size: 0.83rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .profile-save-row { display: flex; gap: 8px; }
   .profile-save-row input { flex: 1; }
+  .hist-header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
   .btn { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 0.84rem; }
   .btn-cancel { background: var(--bg-key); color: var(--text-main); }
@@ -441,7 +442,10 @@
         <div id="savedProfilesList" style="display:flex; flex-direction:column; gap:6px; max-height:125px; overflow-y:auto;"></div>
       </div>
       <div class="form-group" style="border-top:1px solid var(--border); padding-top:10px;">
-        <label>🕒 Gesamtverlauf aller je erstellten Stände (scrollen zum Durchblättern):</label>
+        <div class="hist-header-row">
+          <label>🕒 Gesamtverlauf aller je erstellten Stände (scrollen zum Durchblättern):</label>
+          <button type="button" class="chip-btn" id="clearHistoryBtn" style="color:#fca5a5; padding:3px 8px; font-size:0.74rem;" onclick="confirmClearAllHistory()">🗑️ Alle löschen</button>
+        </div>
         <div id="historyScrollList" style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto; padding-right:4px;"></div>
       </div>
       <div class="form-group" style="border-top:1px solid var(--border); padding-top:10px;">
@@ -690,8 +694,13 @@
     };
     try {
       if (!cachedGistId) {
-        const res = await fetch('https://api.github.com/gists', { headers });
-        if (!res.ok) return null;
+        const res = await fetch('https://api.github.com/gists', { headers, cache: 'no-store' });
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            showToast('⚠️ GitHub-Token ungültig oder abgelaufen (Cloud-Sync pausiert).', true);
+          }
+          return null;
+        }
         const gists = await res.json();
         const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
         if (found) cachedGistId = found.id;
@@ -703,14 +712,24 @@
           files: { [GIST_FILENAME]: { content: JSON.stringify(pushPayload) } }
         });
         if (cachedGistId) {
-          await fetch(`https://api.github.com/gists/${cachedGistId}`, { method: 'PATCH', headers, body });
+          const patchRes = await fetch(`https://api.github.com/gists/${cachedGistId}`, { method: 'PATCH', headers, body, cache: 'no-store' });
+          if (!patchRes.ok) {
+            showToast('⚠️ Cloud-Speichern auf GitHub fehlgeschlagen (Token prüfen).', true);
+            return null;
+          }
         } else {
-          const createRes = await fetch('https://api.github.com/gists', { method: 'POST', headers, body });
-          if (createRes.ok) { const created = await createRes.json(); cachedGistId = created.id; }
+          const createRes = await fetch('https://api.github.com/gists', { method: 'POST', headers, body, cache: 'no-store' });
+          if (createRes.ok) {
+            const created = await createRes.json();
+            cachedGistId = created.id;
+          } else {
+            showToast('⚠️ Cloud-Gist konnte nicht angelegt werden (Token prüfen).', true);
+            return null;
+          }
         }
         return pushPayload;
       } else if (cachedGistId) {
-        const detailRes = await fetch(`https://api.github.com/gists/${cachedGistId}`, { headers });
+        const detailRes = await fetch(`https://api.github.com/gists/${cachedGistId}`, { headers, cache: 'no-store' });
         if (!detailRes.ok) return null;
         const detail = await detailRes.json();
         const content = detail.files?.[GIST_FILENAME]?.content;
@@ -724,13 +743,23 @@
     } catch {}
     return null;
   }
+
   function loadAllProfilesLocal() {
     try { return JSON.parse(localStorage.getItem(STORAGE_PROFILES_KEY) || '{}'); } catch { return {}; }
   }
   function loadAllHistoryLocal() {
     try {
       const arr = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY) || '[]');
-      return Array.isArray(arr) ? arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
+      if (!Array.isArray(arr)) return [];
+      let fixedMissingId = false;
+      arr.forEach((item, i) => {
+        if (item && !item.id) {
+          item.id = 'hist_legacy_' + (item.createdAt || i) + '_' + i;
+          fixedMissingId = true;
+        }
+      });
+      if (fixedMissingId) localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(arr));
+      return arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     } catch { return []; }
   }
 
@@ -1469,15 +1498,42 @@
     if (hadDuplicate) showToast('⚠️ Doppelte Modus-Farbe wurde automatisch angepasst!', true);
   }
   function saveLedSettings() { saveLedValuesOnly(); closeModal('ledModal'); markConfigChanged(); renderAll(); }
-  document.getElementById('openProfilesBtn').addEventListener('click', async () => {
-    document.getElementById('newProfileName').value = activeProfileName || '';
+
+  function reopenProfilesModal() {
     renderProfilesAndHistory();
     document.getElementById('profilesModal').style.display = 'flex';
+  }
+
+  document.getElementById('openProfilesBtn').addEventListener('click', async () => {
+    document.getElementById('newProfileName').value = activeProfileName || '';
+    reopenProfilesModal();
     if (hardwareGithubToken) {
       await syncCloudWithGithub(null);
       renderProfilesAndHistory();
     }
   });
+
+  function confirmClearAllHistory() {
+    const history = loadAllHistoryLocal();
+    if (history.length === 0) return;
+    closeModal('profilesModal');
+    showDialog({
+      title: '🗑️ Gesamten Verlauf leeren?',
+      text: `Möchtest du wirklich alle ${history.length} Verlaufsstände dauerhaft löschen?`,
+      buttons: [
+        { label: 'Abbrechen', cls: 'btn-cancel', onClick: reopenProfilesModal },
+        {
+          label: 'Ja, alle löschen', cls: 'btn-danger',
+          onClick: async () => {
+            localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify([]));
+            reopenProfilesModal();
+            showToast('🗑️ Gesamter Verlauf gelöscht.');
+            await syncCloudWithGithub({ profiles: loadAllProfilesLocal(), history: [] });
+          }
+        }
+      ]
+    });
+  }
 
   function renderProfilesAndHistory() {
     const list = document.getElementById('savedProfilesList');
@@ -1491,11 +1547,15 @@
         const isActive = name === activeProfileName;
         const row = document.createElement('div');
         row.className = 'profile-item';
-        row.innerHTML = `<span><strong>${name}</strong> ${isActive ? '<small style="color:#10b981;">(Aktiv)</small>' : ''}</span>`;
+        const titleSpan = document.createElement('span');
+        titleSpan.innerHTML = `<strong>${name}</strong> ${isActive ? '<small style="color:#10b981;">(Aktiv)</small>' : ''}`;
+        row.appendChild(titleSpan);
+
         const btns = document.createElement('div');
         btns.style.display = 'flex'; btns.style.gap = '6px';
 
         const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
         loadBtn.className = 'chip-btn'; loadBtn.textContent = 'Laden';
         loadBtn.onclick = () => {
           closeModal('profilesModal');
@@ -1514,6 +1574,7 @@
         };
 
         const delBtn = document.createElement('button');
+        delBtn.type = 'button';
         delBtn.className = 'chip-btn'; delBtn.style.color = '#fca5a5'; delBtn.textContent = '🗑️';
         delBtn.onclick = () => {
           closeModal('profilesModal');
@@ -1521,16 +1582,17 @@
             title: '🗑️ Profil löschen?',
             text: `Möchtest du das Profil „${name}“ wirklich dauerhaft löschen?`,
             buttons: [
-              { label: 'Abbrechen', cls: 'btn-cancel' },
+              { label: 'Abbrechen', cls: 'btn-cancel', onClick: reopenProfilesModal },
               {
                 label: 'Ja, löschen', cls: 'btn-danger',
                 onClick: async () => {
-                  delete profiles[name];
-                  localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(profiles));
-                  const history = loadAllHistoryLocal();
-                  await syncCloudWithGithub({ profiles, history });
+                  const latestProfiles = loadAllProfilesLocal();
+                  delete latestProfiles[name];
+                  localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(latestProfiles));
                   if (activeProfileName === name) { activeProfileName = null; autoSaveEnabled = false; updateAutoSaveUI(); }
+                  reopenProfilesModal();
                   showToast(`🗑️ Profil „${name}“ gelöscht.`);
+                  await syncCloudWithGithub({ profiles: latestProfiles, history: loadAllHistoryLocal() });
                 }
               }
             ]
@@ -1544,6 +1606,9 @@
 
     const histBox = document.getElementById('historyScrollList');
     const history = loadAllHistoryLocal();
+    const clearAllBtn = document.getElementById('clearHistoryBtn');
+    if (clearAllBtn) clearAllBtn.style.display = history.length > 0 ? 'inline-block' : 'none';
+
     if (history.length === 0) {
       histBox.innerHTML = '<div style="color:var(--text-muted); font-size:0.82rem;">Noch keine Stände im Verlauf vorhanden.</div>';
     } else {
@@ -1552,11 +1617,15 @@
         const versionNum = history.length - idx;
         const row = document.createElement('div');
         row.className = 'profile-item';
-        row.innerHTML = `<span><strong>${entry.title}</strong> <small style="color:var(--text-muted);">• Stand #${versionNum}</small></span>`;
+        const titleSpan = document.createElement('span');
+        titleSpan.innerHTML = `<strong>${entry.title}</strong> <small style="color:var(--text-muted);">• Stand #${versionNum}</small>`;
+        row.appendChild(titleSpan);
+
         const btns = document.createElement('div');
         btns.style.display = 'flex'; btns.style.gap = '6px';
 
         const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
         restoreBtn.className = 'chip-btn'; restoreBtn.textContent = 'Wiederherstellen';
         restoreBtn.onclick = () => {
           closeModal('profilesModal');
@@ -1572,6 +1641,7 @@
         };
 
         const delHistBtn = document.createElement('button');
+        delHistBtn.type = 'button';
         delHistBtn.className = 'chip-btn'; delHistBtn.style.color = '#fca5a5'; delHistBtn.textContent = '🗑️';
         delHistBtn.onclick = () => {
           closeModal('profilesModal');
@@ -1579,14 +1649,15 @@
             title: '🗑️ Verlaufseintrag löschen?',
             text: `Möchtest du Stand #${versionNum} („${entry.title}“) dauerhaft aus dem Verlauf löschen?`,
             buttons: [
-              { label: 'Abbrechen', cls: 'btn-cancel' },
+              { label: 'Abbrechen', cls: 'btn-cancel', onClick: reopenProfilesModal },
               {
                 label: 'Ja, löschen', cls: 'btn-danger',
                 onClick: async () => {
                   const updatedHist = loadAllHistoryLocal().filter(h => h.id !== entry.id);
                   localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(updatedHist));
-                  await syncCloudWithGithub({ profiles: loadAllProfilesLocal(), history: updatedHist });
+                  reopenProfilesModal();
                   showToast(`🗑️ Stand #${versionNum} gelöscht.`);
+                  await syncCloudWithGithub({ profiles: loadAllProfilesLocal(), history: updatedHist });
                 }
               }
             ]
@@ -1611,14 +1682,14 @@
     activeProfileName = name;
     autoSaveEnabled = true;
     const history = recordHistoryEntry(name);
-    await syncCloudWithGithub({ profiles, history });
     updateAutoSaveUI();
     renderProfilesAndHistory();
+    await syncCloudWithGithub({ profiles, history });
     showToast(`💾 „${name}“ gespeichert – Auto-Save ist jetzt aktiv!`);
   }
 
   function downloadFullBackupJson() {
-    const fullData = { app: "Papa's Macropad Configurator", version: 11, deviceConfig, presetIcons };
+    const fullData = { app: "Papa's Macropad Configurator", version: 12, deviceConfig, presetIcons };
     downloadJsonFile(JSON.stringify(fullData, null, 2), 'papa-macropad-backup.json');
   }
 
@@ -1628,7 +1699,7 @@
       title: '⬇️ Einstellungen als .json herunterladen?',
       text: 'Möchtest du die aktuellen Einstellungen jetzt als .json-Datei auf deinen PC herunterladen?',
       buttons: [
-        { label: 'Abbrechen', cls: 'btn-cancel' },
+        { label: 'Abbrechen', cls: 'btn-cancel', onClick: reopenProfilesModal },
         { label: 'Ja, herunterladen', cls: 'btn-save', onClick: () => { downloadFullBackupJson(); showToast('⬇️ Backup heruntergeladen!'); } }
       ]
     });
